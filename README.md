@@ -40,6 +40,8 @@ Paste a TIDAL album link and get just its cover.
 - **EPs, singles and compilations** on request.
 - **Made for scripts too.** `--json` prints one clean document; pipe it into `jq`, `curl`, or
   anything else.
+- **Ready to paste.** `--copy` puts the list on the clipboard instead of printing it, and tells
+  you what it copied.
 - **Fast and friendly.** A single small binary with no runtime, clear error messages, and patient
   handling of rate limits.
 
@@ -204,6 +206,7 @@ covers [OPTIONS] <LINK>
 | use another country's catalog   | `covers --country DE https://tidal.com/artist/3974492`           |
 | save the list to a file         | `covers https://tidal.com/artist/3974492 > albums.txt`           |
 | get JSON for a script           | `covers --json https://tidal.com/artist/3974492`                 |
+| copy the JSON to the clipboard  | `covers --json --copy https://tidal.com/artist/3974492`          |
 
 ### Options
 
@@ -212,6 +215,7 @@ covers [OPTIONS] <LINK>
 | `-i, --include <TYPES>` | Also list `eps`, `singles`, `compilations` (Spotify only), or `all`. Separate several with commas. Artist links only. |
 | `-c, --country <CODE>`  | Use another country's catalog, as a two-letter code like `FI` or `DE`. Default: `COVERS_COUNTRY` (see [Choose your country](#choose-your-country)), or else `US`. |
 | `--json`                | Print JSON instead of text (same as `--format json`).                            |
+| `--copy`                | Copy the output to the clipboard instead of printing it, and say what was copied (see [Recipes](#recipes)). |
 | `-q, --quiet`           | Print only the albums or the cover: no progress or summary.                      |
 | `--color <WHEN>`        | `auto` (default), `always` or `never`. `NO_COLOR` is honored too.                |
 | `-h, --help`            | Show help.                                                                       |
@@ -236,6 +240,25 @@ https://tidal.com/album/6674220             https://listen.tidal.com/album/66742
 ```
 
 ### Recipes
+
+**Copy the list** to paste it somewhere else. `--copy` puts the output on the clipboard instead
+of printing it, and says what it copied:
+
+```console
+$ covers --json --copy https://tidal.com/artist/3974492
+Copied 11 studio albums and 3 live albums by Tedeschi Trucks Band to the clipboard.
+```
+
+It uses the system's clipboard tool: `pbcopy` on macOS, `clip` on Windows, and on Linux
+`wl-copy` (Wayland), `xclip` or `xsel`. Without `--copy`, pipe the output into that tool
+yourself. Only the list goes through the pipe; progress and messages stay in the terminal.
+
+| System          | Run                                                                       |
+| --------------- | ------------------------------------------------------------------------- |
+| macOS           | `covers --json https://tidal.com/artist/3974492 \| pbcopy`                  |
+| Windows         | `covers --json https://tidal.com/artist/3974492 \| clip`                    |
+| Linux (Wayland) | `covers --json https://tidal.com/artist/3974492 \| wl-copy`                 |
+| Linux (X11)     | `covers --json https://tidal.com/artist/3974492 \| xclip -selection clipboard` |
 
 **Download every cover** as `YEAR - Title.jpg`, with [jq](https://jqlang.org) and curl:
 
@@ -274,6 +297,9 @@ covers --json https://tidal.com/artist/3974492 | jq -r '.albums[] | select(.cate
 In text mode, a one-line summary goes to stderr and the albums to stdout, so
 `covers … > albums.txt` saves just the list. For an album link, the only output is the cover link. Albums are grouped (studio albums, live albums, EPs,
 singles, compilations) and sorted by release date.
+
+With `--copy`, what would be printed goes to the clipboard instead, without colors, and one line
+on stderr says what was copied. When nothing is found, the clipboard keeps what it had.
 
 On TIDAL, badges after the title show the album's audio: `[Lossless]` (CD quality, 16-bit/44.1 kHz),
 `[Hi-Res]` (24-bit, up to 192 kHz) and `[Atmos]` (a Dolby Atmos mix). TIDAL often lists an album
@@ -335,7 +361,7 @@ For an album link, `album` holds one album in the same form, instead of `artist`
 | Code | Meaning                                                   |
 | ---- | --------------------------------------------------------- |
 | `0`  | Success, including "nothing found"                        |
-| `1`  | Something went wrong while fetching (credentials, network, service error) |
+| `1`  | Something went wrong (credentials, network, service error, clipboard) |
 | `2`  | The command line or the link is wrong                     |
 
 </details>
@@ -421,6 +447,18 @@ Live albums are recognized by their titles: words like *Live*, *Unplugged*, *In 
 
 Spotify labels EPs as singles, so `covers` treats a "single" with four or more tracks as an EP, as
 Spotify's own guidelines do.
+
+</details>
+
+<details>
+<summary><b><code>--copy found no clipboard tool</code></b></summary>
+
+<br>
+
+On Linux, `--copy` needs a clipboard tool: `wl-copy` (from the wl-clipboard package) on Wayland,
+or `xclip` or `xsel` on X11. Install one with your package manager. Without a desktop session,
+such as over SSH, there's no clipboard to copy to: leave out `--copy` and save the output with
+`> albums.json` instead.
 
 </details>
 

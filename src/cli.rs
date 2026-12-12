@@ -10,6 +10,7 @@ Examples:
   covers https://tidal.com/artist/3974492
   covers --include eps,singles https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb
   covers --json https://tidal.com/artist/3974492 | jq -r '.albums[].cover.url'
+  covers --json --copy https://tidal.com/artist/3974492    (copies instead of printing)
   covers https://tidal.com/album/6674220/u    (prints just the album's cover link)
 
 Credentials and settings:
@@ -52,6 +53,10 @@ pub struct Cli {
     /// Same as --format json
     #[arg(long, conflicts_with = "format")]
     pub json: bool,
+
+    /// Copy the output to the clipboard instead of printing it, and say what was copied
+    #[arg(long)]
+    pub copy: bool,
 
     /// Print only the albums or the cover, without progress or summary on stderr
     #[arg(short, long)]
@@ -159,6 +164,7 @@ mod tests {
         // The catalog country then comes from COVERS_COUNTRY, or else is the US (see `run`).
         assert_eq!(cli.country, None);
         assert_eq!(cli.output_format(), Format::Text);
+        assert!(!cli.copy);
         assert!(!cli.quiet);
     }
 
@@ -225,6 +231,16 @@ mod tests {
         let cli = parse(&["--json", "-i", "all", "spotify:artist:abc"]).unwrap();
         assert_eq!(cli.include(), Include::ALL);
         assert_eq!(cli.output_format(), Format::Json);
+    }
+
+    #[test]
+    fn copy_goes_with_either_format() {
+        let cli = parse(&["--json", "--copy", "spotify:artist:abc"]).unwrap();
+        assert!(cli.copy);
+        assert_eq!(cli.output_format(), Format::Json);
+        let cli = parse(&["--copy", "https://tidal.com/album/1"]).unwrap();
+        assert!(cli.copy);
+        assert_eq!(cli.output_format(), Format::Text);
     }
 
     #[test]
