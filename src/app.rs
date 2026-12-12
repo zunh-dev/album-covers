@@ -3,7 +3,7 @@
 use std::io::Write;
 
 use crate::albums::{self, Album};
-use crate::catalog::Service;
+use crate::catalog::{DEFAULT_COUNTRY, Service};
 use crate::cli::{Cli, Format};
 use crate::credentials::{Credentials, Sources};
 use crate::error::{Error, Result};
@@ -16,6 +16,7 @@ use crate::providers::{Endpoints, Query, spotify, tidal};
 /// Everything a run needs from its environment.
 #[derive(Clone, Debug)]
 pub struct Config {
+    /// Credentials, and the default catalog country (`COVERS_COUNTRY`).
     pub credentials: Sources,
     pub spotify: Endpoints,
     pub tidal: Endpoints,
@@ -36,6 +37,8 @@ impl Config {
 
 /// Looks up `cli.link` and writes the result on `out`: an artist's albums, or an
 /// album's cover link. The summary and progress go to `err` and `progress`.
+///
+/// The catalog country is `--country`, else `COVERS_COUNTRY`, else the US.
 pub fn run(
     cli: &Cli,
     config: &Config,
@@ -43,13 +46,20 @@ pub fn run(
     err: &mut dyn Write,
     progress: &dyn Progress,
 ) -> Result<()> {
+    let country = match &cli.country {
+        Some(country) => country.clone(),
+        None => config
+            .credentials
+            .country()?
+            .unwrap_or_else(|| DEFAULT_COUNTRY.to_owned()),
+    };
     let service = cli.link.service();
     let credentials = config.credentials.credentials(service)?;
     let progress = if cli.quiet { &() } else { progress };
     let client = Client::new(service, config.retry, progress);
 
     progress.start(service);
-    let fetched = fetch(cli, config, &client, &credentials);
+    let fetched = fetch(cli, config, &client, &credentials, country);
     progress.finish();
 
     match (fetched?, cli.output_format()) {
@@ -82,14 +92,14 @@ fn fetch(
     config: &Config,
     client: &Client<'_>,
     credentials: &Credentials,
+    country: String,
 ) -> Result<Fetched> {
-    let country = &cli.country;
     match &cli.link {
         Link::Artist { service, id } => {
             let include = cli.include();
             let query = Query {
                 artist_id: id,
-                country,
+                country: &country,
                 include,
             };
             let catalog = match service {
@@ -100,21 +110,21 @@ fn fetch(
             }?;
             Ok(Fetched::Artist(Report {
                 service: *service,
-                country: country.clone(),
+                country,
                 artist: catalog.artist,
                 include,
                 albums: albums::select(catalog.releases, include),
             }))
         }
         Link::TidalAlbum { id } => {
-            let release = tidal::fetch_album(client, &config.tidal, credentials, id, country)?;
+            let release = tidal::fetch_album(client, &config.tidal, credentials, id, &country)?;
             let album = Album::from_release(release).ok_or_else(|| Error::NoCoverArt {
                 service: Service::Tidal,
                 id: id.clone(),
             })?;
             Ok(Fetched::Album(AlbumReport {
                 service: Service::Tidal,
-                country: country.clone(),
+                country,
                 album,
             }))
         }

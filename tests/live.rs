@@ -11,8 +11,18 @@ use album_covers::cli::Cli;
 use album_covers::{Config, run};
 use clap::Parser;
 
+/// Uses the US catalog, whatever `COVERS_COUNTRY` says, so the expectations hold.
 fn covers(link: &str) -> String {
-    let cli = Cli::try_parse_from(["covers", "--quiet", "--include", "all", link]).unwrap();
+    let args = [
+        "covers",
+        "--quiet",
+        "--include",
+        "all",
+        "--country",
+        "US",
+        link,
+    ];
+    let cli = Cli::try_parse_from(args).unwrap();
     let config = Config::standard().unwrap();
     let mut stdout = Vec::new();
     run(&cli, &config, &mut stdout, &mut Vec::new(), &()).unwrap_or_else(|err| panic!("{err}"));

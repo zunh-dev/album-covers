@@ -172,6 +172,19 @@ For Spotify, add `SPOTIFY_CLIENT_ID=…` and `SPOTIFY_CLIENT_SECRET=…` lines t
 > When a value is set in more than one place, environment variables win over `.env`, and `.env`
 > wins over the config file.
 
+### Choose your country
+
+Each country has its own catalog, and the same album often has a different link in each one.
+`covers` uses the US catalog unless you tell it otherwise, so outside the US some album links may
+open on TIDAL with "not available in your region". To use your own country's catalog every time,
+add `COVERS_COUNTRY` with your two-letter country code to the same file. For Finland:
+
+```sh
+echo 'COVERS_COUNTRY=FI' >> ~/.config/album-covers/credentials.env
+```
+
+`--country` still picks another catalog for a single run.
+
 ## Usage
 
 ```sh
@@ -193,7 +206,7 @@ covers [OPTIONS] <LINK>
 | Option                  | What it does                                                                     |
 | ----------------------- | -------------------------------------------------------------------------------- |
 | `-i, --include <TYPES>` | Also list `eps`, `singles`, `compilations` (Spotify only), or `all`. Separate several with commas. Artist links only. |
-| `-c, --country <CODE>`  | Use another country's catalog, as a two-letter code like `DE` or `GB`. Default: `US`. |
+| `-c, --country <CODE>`  | Use another country's catalog, as a two-letter code like `FI` or `DE`. Default: `COVERS_COUNTRY` (see [Choose your country](#choose-your-country)), or else `US`. |
 | `--json`                | Print JSON instead of text (same as `--format json`).                            |
 | `-q, --quiet`           | Print only the albums or the cover: no progress or summary.                      |
 | `--color <WHEN>`        | `auto` (default), `always` or `never`. `NO_COLOR` is honored too.                |
@@ -364,11 +377,24 @@ when you run `covers` several times in a row. It waits and carries on by itself.
 </details>
 
 <details>
+<summary><b>TIDAL says an album is "not available in your region"</b></summary>
+
+<br>
+
+The link came from another country's catalog: by default, the US one. Set `COVERS_COUNTRY` to your
+country (see [Choose your country](#choose-your-country)), or run `covers` again with `--country`
+and your country code. For an album link, look the album up through the artist's link instead:
+the album may have a different link in your country.
+
+</details>
+
+<details>
 <summary><b>An album is missing</b></summary>
 
 <br>
 
-Catalogs differ by country; try `--country` with your own country code. Also, when the same album
+Catalogs differ by country; make sure `covers` uses yours (see
+[Choose your country](#choose-your-country)). Also, when the same album
 is listed several times on the same day (say, "Night Drive" and "Night Drive (Deluxe)"), only the
 first one is kept.
 

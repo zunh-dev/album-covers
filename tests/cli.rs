@@ -26,7 +26,8 @@ fn help_shows_usage_examples_and_credentials() {
         .success()
         .stdout(predicate::str::contains("Usage: covers [OPTIONS] <LINK>"))
         .stdout(predicate::str::contains("Examples:"))
-        .stdout(predicate::str::contains("TIDAL_CLIENT_ID"));
+        .stdout(predicate::str::contains("TIDAL_CLIENT_ID"))
+        .stdout(predicate::str::contains("COVERS_COUNTRY"));
 }
 
 #[test]
@@ -114,6 +115,21 @@ fn album_links_need_tidal_credentials() {
         .stderr(predicate::str::starts_with(
             "error: missing TIDAL credentials",
         ));
+}
+
+#[test]
+fn a_bad_covers_country_is_reported() {
+    let home = tempfile::tempdir().unwrap();
+    std::fs::write(home.path().join(".env"), "COVERS_COUNTRY=Finland\n").unwrap();
+    covers(&home)
+        .arg("https://tidal.com/artist/1")
+        .assert()
+        .code(1)
+        .stdout("")
+        .stderr(predicate::str::starts_with(
+            "error: COVERS_COUNTRY must be a two-letter country code like FI or US, not \"Finland\"",
+        ))
+        .stderr(predicate::str::contains("credentials.env"));
 }
 
 #[test]

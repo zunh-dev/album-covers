@@ -1,4 +1,5 @@
-//! Finding a service's client ID and secret.
+//! Finding a service's client ID and secret, and the default catalog country
+//! (`COVERS_COUNTRY`).
 //!
 //! Each variable (`TIDAL_CLIENT_ID`, …) is taken from the first of these
 //! places that has a non-empty value:
@@ -16,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 use etcetera::BaseStrategy;
 
-use crate::catalog::Service;
+use crate::catalog::{Service, country_code};
 use crate::error::{Error, Result};
 
 /// Directory name inside the user's config directory.
@@ -24,12 +25,16 @@ pub const CONFIG_DIR_NAME: &str = "album-covers";
 /// File name of the per-user credentials file.
 pub const CONFIG_FILE_NAME: &str = "credentials.env";
 
+/// The catalog country to use when `--country` isn't given.
+const COUNTRY_VARIABLE: &str = "COVERS_COUNTRY";
+
 /// The variables this program reads.
-const VARIABLES: [&str; 4] = [
+const VARIABLES: [&str; 5] = [
     "SPOTIFY_CLIENT_ID",
     "SPOTIFY_CLIENT_SECRET",
     "TIDAL_CLIENT_ID",
     "TIDAL_CLIENT_SECRET",
+    COUNTRY_VARIABLE,
 ];
 
 /// OAuth client credentials for one service.
@@ -103,6 +108,18 @@ impl Sources {
                 })
             }
         }
+    }
+
+    /// The catalog country from `COVERS_COUNTRY`, in upper case, if it is set.
+    pub fn country(&self) -> Result<Option<String>> {
+        self.get(COUNTRY_VARIABLE)
+            .map(|value| {
+                country_code(value).ok_or_else(|| Error::InvalidCountry {
+                    value: value.to_owned(),
+                    config_file: self.config_file.clone(),
+                })
+            })
+            .transpose()
     }
 
     fn get(&self, name: &str) -> Option<&str> {
@@ -224,6 +241,33 @@ mod tests {
         assert!(
             none.starts_with("missing TIDAL credentials: TIDAL_CLIENT_ID, TIDAL_CLIENT_SECRET\n"),
             "{none}"
+        );
+    }
+
+    #[test]
+    fn the_country_is_optional_and_upper_cased() {
+        assert_eq!(Sources::default().country().unwrap(), None);
+        let empty = Sources::default().with_vars(vars(&[("COVERS_COUNTRY", "")]));
+        assert_eq!(empty.country().unwrap(), None);
+        let finland = Sources::default()
+            .with_vars(vars(&[("COVERS_COUNTRY", "fi")]))
+            .with_vars(vars(&[("COVERS_COUNTRY", "SE")]));
+        assert_eq!(finland.country().unwrap().as_deref(), Some("FI"));
+    }
+
+    #[test]
+    fn a_bad_country_says_what_to_set_and_where() {
+        let sources = Sources {
+            config_file: Some(PathBuf::from(
+                "/home/me/.config/album-covers/credentials.env",
+            )),
+            ..Sources::default().with_vars(vars(&[("COVERS_COUNTRY", "Finland")]))
+        };
+        assert_eq!(
+            sources.country().unwrap_err().to_string(),
+            "COVERS_COUNTRY must be a two-letter country code like FI or US, not \"Finland\"\n\
+             Change it where it is set: in environment variables, in .env in the current directory, or in\n  \
+             /home/me/.config/album-covers/credentials.env"
         );
     }
 

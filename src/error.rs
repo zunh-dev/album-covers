@@ -1,7 +1,7 @@
 //! The error type. Every message is written for the person running `covers`.
 
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::catalog::Service;
@@ -20,12 +20,25 @@ pub enum Error {
          {prefix}_CLIENT_ID=your-client-id\n  {prefix}_CLIENT_SECRET=your-client-secret",
         missing = .missing.join(", "),
         dashboard = .service.developer_dashboard(),
-        config_file = .config_file.as_ref().map_or_else(|| "the config file".into(), |path| path.display().to_string()),
+        config_file = config_file_name(.config_file.as_deref()),
         prefix = .service.env_prefix(),
     )]
     MissingCredentials {
         service: Service,
         missing: Vec<String>,
+        /// The per-user credentials file, if a home directory is known.
+        config_file: Option<PathBuf>,
+    },
+
+    /// `COVERS_COUNTRY` is set, but not to a two-letter country code.
+    #[error(
+        "COVERS_COUNTRY must be a two-letter country code like FI or US, not {value:?}\n\
+         Change it where it is set: in environment variables, in .env in the current directory, or in\n  \
+         {config_file}",
+        config_file = config_file_name(.config_file.as_deref()),
+    )]
+    InvalidCountry {
+        value: String,
         /// The per-user credentials file, if a home directory is known.
         config_file: Option<PathBuf>,
     },
@@ -104,6 +117,14 @@ pub enum Error {
     /// Writing the output failed (for example, a closed pipe).
     #[error(transparent)]
     Output(#[from] io::Error),
+}
+
+/// The per-user credentials file for messages, which name it even when it doesn't exist yet.
+fn config_file_name(path: Option<&Path>) -> String {
+    path.map_or_else(
+        || "the config file".into(),
+        |path| path.display().to_string(),
+    )
 }
 
 impl Error {

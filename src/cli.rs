@@ -2,7 +2,7 @@
 
 use clap::{ColorChoice, Parser, ValueEnum};
 
-use crate::catalog::Include;
+use crate::catalog::{Include, country_code};
 use crate::link::Link;
 
 const AFTER_HELP: &str = "\
@@ -12,10 +12,12 @@ Examples:
   covers --json https://tidal.com/artist/3974492 | jq -r '.albums[].cover.url'
   covers https://tidal.com/album/6674220/u    (prints just the album's cover link)
 
-Credentials:
+Credentials and settings:
   TIDAL needs TIDAL_CLIENT_ID and TIDAL_CLIENT_SECRET; Spotify needs
-  SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET. Each is read from the
-  environment, ./.env, or ~/.config/album-covers/credentials.env.";
+  SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET. COVERS_COUNTRY sets the
+  catalog country used without --country, for example COVERS_COUNTRY=FI.
+  Each is read from the environment, ./.env, or
+  ~/.config/album-covers/credentials.env.";
 
 /// List an artist's albums with links to the albums and their cover art,
 /// or print the cover link of one TIDAL album.
@@ -31,9 +33,17 @@ pub struct Cli {
     #[arg(short, long, value_name = "TYPES", value_delimiter = ',')]
     pub include: Vec<Extra>,
 
-    /// Catalog country (ISO 3166-1 alpha-2); availability differs by country
-    #[arg(short, long, value_name = "CODE", default_value = "US", value_parser = parse_country)]
-    pub country: String,
+    // A `help` string rather than a doc comment: clap would print the backticks
+    // that Clippy wants around `COVERS_COUNTRY`.
+    #[arg(
+        short,
+        long,
+        value_name = "CODE",
+        value_parser = parse_country,
+        help = "Catalog country, a two-letter code like FI or DE; availability and album links \
+                differ by country [default: COVERS_COUNTRY, or else US]"
+    )]
+    pub country: Option<String>,
 
     /// Output format
     #[arg(short, long, value_name = "FORMAT", default_value = "text")]
@@ -115,11 +125,7 @@ impl Cli {
 }
 
 fn parse_country(value: &str) -> Result<String, String> {
-    if value.len() == 2 && value.bytes().all(|c| c.is_ascii_alphabetic()) {
-        Ok(value.to_ascii_uppercase())
-    } else {
-        Err("expected two letters, like US or DE".to_owned())
-    }
+    country_code(value).ok_or_else(|| "expected two letters, like US or DE".to_owned())
 }
 
 #[cfg(test)]
@@ -150,7 +156,8 @@ mod tests {
             }
         );
         assert_eq!(cli.include(), Include::ALBUMS);
-        assert_eq!(cli.country, "US");
+        // The catalog country then comes from COVERS_COUNTRY, or else is the US (see `run`).
+        assert_eq!(cli.country, None);
         assert_eq!(cli.output_format(), Format::Text);
         assert!(!cli.quiet);
     }
@@ -187,7 +194,7 @@ mod tests {
                 compilations: false
             }
         );
-        assert_eq!(cli.country, "DE");
+        assert_eq!(cli.country.as_deref(), Some("DE"));
         assert_eq!(cli.output_format(), Format::Json);
         assert!(cli.quiet);
 
@@ -210,7 +217,7 @@ mod tests {
                 compilations: true
             }
         );
-        assert_eq!(cli.country, "GB");
+        assert_eq!(cli.country.as_deref(), Some("GB"));
     }
 
     #[test]

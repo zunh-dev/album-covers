@@ -47,6 +47,17 @@ impl fmt::Display for Service {
     }
 }
 
+/// The catalog country when neither `--country` nor `COVERS_COUNTRY` names one.
+pub const DEFAULT_COUNTRY: &str = "US";
+
+/// Checks a catalog country code (ISO 3166-1 alpha-2) and returns it in upper
+/// case: `fi` → `FI`. Catalogs, and with them album IDs, differ by country.
+#[must_use]
+pub fn country_code(value: &str) -> Option<String> {
+    (value.len() == 2 && value.bytes().all(|c| c.is_ascii_alphabetic()))
+        .then(|| value.to_ascii_uppercase())
+}
+
 /// The kind of a release, as far as the services tell them apart.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ReleaseType {
