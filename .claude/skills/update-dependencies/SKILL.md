@@ -48,6 +48,11 @@ cargo update
 
 Then verify (step 5). Doing this before the majors gives them a clean, current baseline.
 
+Read the `Adding` lines of the dry run too. A new crate in the binary can come in through
+a compatible update: ureq 3.6.0 brought in `aws-lc-sys`, a C library, as its new TLS
+crypto provider. Find out why with `cargo tree -i <crate> -e normal,features --target all`
+and check the crate's notes in [references/crate-notes.md](references/crate-notes.md).
+
 ### 4. Major upgrades, one crate at a time
 
 Start with test-only crates (`[dev-dependencies]`): they can't affect users, so they are the
