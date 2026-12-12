@@ -98,7 +98,7 @@ cli ──▶ credentials ──▶ providers::{spotify, tidal} ──▶ albums
 | `app.rs`      | `run`: one invocation, from credentials to output: an artist's albums, or one album's cover. `Config` holds everything that differs between production and tests. |
 | `cli.rs`      | The command line (clap derive).                                              |
 | `link.rs`     | Artist and TIDAL album links → what to look up (`FromStr`, so clap validates links). |
-| `credentials.rs` | Credential lookup: environment, `./.env`, the per-user `credentials.env`. |
+| `credentials.rs` | Credential and `COVERS_COUNTRY` lookup: environment, `./.env`, the per-user `credentials.env`. |
 | `providers/`  | One module per service, turning its API into a `catalog::Catalog`. Shared OAuth client-credentials flow in `mod.rs`. |
 | `http.rs`     | Blocking HTTP (ureq) with retries for 429/5xx and readable errors.           |
 | `albums.rs`   | Pure selection logic: best cover, live-album detection, de-duplication (keeping the best-sounding copy), audio badges, sorting. |

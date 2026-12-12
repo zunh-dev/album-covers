@@ -81,9 +81,13 @@ struct Output {
 }
 
 fn covers(server: &ServerGuard, args: &[&str]) -> Result<Output, album_covers::Error> {
+    covers_with(&config(server), args)
+}
+
+fn covers_with(config: &Config, args: &[&str]) -> Result<Output, album_covers::Error> {
     let cli = Cli::try_parse_from(std::iter::once("covers").chain(args.iter().copied())).unwrap();
     let (mut stdout, mut stderr, events) = (Vec::new(), Vec::new(), Events::default());
-    run(&cli, &config(server), &mut stdout, &mut stderr, &events)?;
+    run(&cli, config, &mut stdout, &mut stderr, &events)?;
     let plain = |bytes: Vec<u8>| {
         anstream::adapter::strip_str(&String::from_utf8(bytes).unwrap()).to_string()
     };
@@ -287,16 +291,82 @@ fn rejected_credentials_quote_the_services_explanation() {
 }
 
 const TIDAL_ALBUM_LINK: &str = "https://tidal.com/album/1003/u";
-const TIDAL_ALBUM: &str = "/tidal/v2/albums/1003?countryCode=US&include=coverArt";
 
 fn mock_tidal_album(server: &mut ServerGuard, album: &str) -> Vec<Mock> {
+    mock_tidal_album_in(server, "US", album)
+}
+
+fn mock_tidal_album_in(server: &mut ServerGuard, country: &str, album: &str) -> Vec<Mock> {
+    let path = format!("/tidal/v2/albums/1003?countryCode={country}&include=coverArt");
     vec![
         server
             .mock("POST", "/tidal/token")
             .with_body(fixture("tidal/token.json", server))
             .create(),
-        server.mock("GET", TIDAL_ALBUM).with_body(album).create(),
+        server.mock("GET", path.as_str()).with_body(album).create(),
     ]
+}
+
+/// The test configuration, plus `COVERS_COUNTRY`.
+fn config_with_country(server: &ServerGuard, country: &str) -> Config {
+    let mut config = config(server);
+    config.credentials = config
+        .credentials
+        .with_vars([("COVERS_COUNTRY".to_owned(), country.to_owned())]);
+    config
+}
+
+#[test]
+fn covers_country_picks_the_catalog_country() {
+    let mut server = mockito::Server::new();
+    let album = fixture("tidal/album.json", &server);
+    let mocks = mock_tidal_album_in(&mut server, "FI", &album);
+
+    let output = covers_with(
+        &config_with_country(&server, "fi"),
+        &["--json", TIDAL_ALBUM_LINK],
+    )
+    .unwrap();
+
+    mocks.iter().for_each(Mock::assert);
+    let document: serde_json::Value = serde_json::from_str(&output.stdout).unwrap();
+    assert_eq!(document["country"], "FI");
+}
+
+#[test]
+fn the_country_option_wins_over_covers_country() {
+    let mut server = mockito::Server::new();
+    let album = fixture("tidal/album.json", &server);
+    let mocks = mock_tidal_album_in(&mut server, "SE", &album);
+
+    covers_with(
+        &config_with_country(&server, "FI"),
+        &["--country", "se", TIDAL_ALBUM_LINK],
+    )
+    .unwrap();
+
+    mocks.iter().for_each(Mock::assert);
+}
+
+#[test]
+fn a_bad_covers_country_stops_before_any_request() {
+    let mut server = mockito::Server::new();
+    let token = server.mock("POST", "/tidal/token").expect(0).create();
+
+    let err = covers_with(
+        &config_with_country(&server, "Finland"),
+        &[TIDAL_ALBUM_LINK],
+    )
+    .err()
+    .unwrap();
+
+    token.assert();
+    assert!(
+        err.to_string().starts_with(
+            "COVERS_COUNTRY must be a two-letter country code like FI or US, not \"Finland\"\n"
+        ),
+        "{err}"
+    );
 }
 
 #[test]
