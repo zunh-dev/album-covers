@@ -17,6 +17,7 @@ pub mod albums;
 mod app;
 pub mod catalog;
 pub mod cli;
+pub mod clipboard;
 pub mod credentials;
 pub mod error;
 pub mod http;

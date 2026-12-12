@@ -2,10 +2,12 @@
 //! mock server that replays recorded API responses.
 
 use std::cell::RefCell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use album_covers::catalog::Service;
 use album_covers::cli::Cli;
+use album_covers::clipboard::Clipboard;
 use album_covers::credentials::Sources;
 use album_covers::http::{RetryObserver, RetryPolicy, Wait};
 use album_covers::progress::Progress;
@@ -50,6 +52,27 @@ fn config(server: &ServerGuard) -> Config {
             backoff: Duration::ZERO,
             ..RetryPolicy::default()
         },
+        clipboard: Rc::new(FakeClipboard::default()),
+    }
+}
+
+/// Keeps what `--copy` puts on the clipboard, instead of the system clipboard.
+#[derive(Debug, Default)]
+struct FakeClipboard {
+    text: RefCell<Option<String>>,
+    broken: bool,
+}
+
+impl Clipboard for FakeClipboard {
+    fn copy(&self, text: &str) -> album_covers::Result<()> {
+        if self.broken {
+            return Err(album_covers::Error::Clipboard {
+                tool: "xclip".to_owned(),
+                reason: "exit status: 1".to_owned(),
+            });
+        }
+        *self.text.borrow_mut() = Some(text.to_owned());
+        Ok(())
     }
 }
 
@@ -78,6 +101,8 @@ struct Output {
     stdout: String,
     stderr: String,
     events: Vec<String>,
+    /// What `--copy` put on the clipboard, if anything.
+    clipboard: Option<String>,
 }
 
 fn covers(server: &ServerGuard, args: &[&str]) -> Result<Output, album_covers::Error> {
@@ -87,7 +112,12 @@ fn covers(server: &ServerGuard, args: &[&str]) -> Result<Output, album_covers::E
 fn covers_with(config: &Config, args: &[&str]) -> Result<Output, album_covers::Error> {
     let cli = Cli::try_parse_from(std::iter::once("covers").chain(args.iter().copied())).unwrap();
     let (mut stdout, mut stderr, events) = (Vec::new(), Vec::new(), Events::default());
-    run(&cli, config, &mut stdout, &mut stderr, &events)?;
+    let clipboard = Rc::new(FakeClipboard::default());
+    let config = Config {
+        clipboard: clipboard.clone(),
+        ..config.clone()
+    };
+    run(&cli, &config, &mut stdout, &mut stderr, &events)?;
     let plain = |bytes: Vec<u8>| {
         anstream::adapter::strip_str(&String::from_utf8(bytes).unwrap()).to_string()
     };
@@ -95,6 +125,7 @@ fn covers_with(config: &Config, args: &[&str]) -> Result<Output, album_covers::E
         stdout: plain(stdout),
         stderr: plain(stderr),
         events: events.0.into_inner(),
+        clipboard: clipboard.text.take(),
     })
 }
 
@@ -165,6 +196,7 @@ fn text_output_puts_the_summary_on_stderr_and_the_albums_on_stdout() {
         "}
     );
     assert_eq!(output.events, ["start Spotify", "finish"]);
+    assert_eq!(output.clipboard, None);
 }
 
 #[test]
@@ -447,4 +479,143 @@ fn an_album_without_a_still_cover_is_an_error() {
         err.to_string(),
         "TIDAL has no cover art for the album with ID 1003"
     );
+}
+
+#[test]
+fn copy_puts_the_json_on_the_clipboard_and_says_what_it_holds() {
+    let mut server = mockito::Server::new();
+    let _mocks = mock_spotify(&mut server, "album");
+
+    let output = covers(&server, &["--json", "--copy", SPOTIFY_LINK]).unwrap();
+
+    assert_eq!(output.stdout, "");
+    assert_eq!(
+        output.stderr,
+        "Copied 2 studio albums and 1 live album by The Test Pilots to the clipboard.\n"
+    );
+    // The progress still shows while fetching.
+    assert_eq!(output.events, ["start Spotify", "finish"]);
+    let printed = covers(&server, &["--json", SPOTIFY_LINK]).unwrap().stdout;
+    assert_eq!(output.clipboard.as_deref(), Some(printed.as_str()));
+}
+
+#[test]
+fn copy_puts_the_text_list_on_the_clipboard_without_colors() {
+    let mut server = mockito::Server::new();
+    let _mocks = mock_spotify(&mut server, "album");
+
+    // The text is styled as it's written (see `output`); --copy removes the styles.
+    let output = covers(&server, &["--copy", SPOTIFY_LINK]).unwrap();
+
+    assert_eq!(output.stdout, "");
+    assert_eq!(
+        output.stderr,
+        "Copied 2 studio albums and 1 live album by The Test Pilots to the clipboard.\n"
+    );
+    let clipboard = output.clipboard.unwrap();
+    assert!(!clipboard.contains('\x1b'), "{clipboard:?}");
+    assert!(
+        clipboard.starts_with("Studio albums (2)\n\n  2015  First Light\n"),
+        "{clipboard}"
+    );
+}
+
+#[test]
+fn copy_with_quiet_prints_nothing() {
+    let mut server = mockito::Server::new();
+    let _mocks = mock_spotify(&mut server, "album");
+
+    let output = covers(&server, &["--json", "--copy", "--quiet", SPOTIFY_LINK]).unwrap();
+
+    assert_eq!((output.stdout.as_str(), output.stderr.as_str()), ("", ""));
+    assert!(output.clipboard.unwrap().contains("\"The Test Pilots\""));
+}
+
+#[test]
+fn copy_leaves_the_clipboard_alone_when_nothing_was_found() {
+    let mut server = mockito::Server::new();
+    let artist = r#"{
+        "data": {
+            "id": "4242",
+            "type": "artists",
+            "attributes": { "name": "The Test Pilots" },
+            "relationships": { "albums": { "data": [], "links": {} } }
+        },
+        "included": []
+    }"#;
+    let _mocks = [
+        server
+            .mock("POST", "/tidal/token")
+            .with_body(fixture("tidal/token.json", &server))
+            .create(),
+        server
+            .mock(
+                "GET",
+                "/tidal/v2/artists/4242?countryCode=US&include=albums.coverArt,albums.usageRules",
+            )
+            .with_body(artist)
+            .create(),
+    ];
+
+    let output = covers(&server, &["--json", "--copy", TIDAL_LINK]).unwrap();
+
+    assert_eq!(output.clipboard, None);
+    assert_eq!(output.stdout, "");
+    assert_eq!(
+        output.stderr,
+        indoc! {"
+            The Test Pilots on TIDAL (US): no releases with cover art found.
+            Hint: use --include all to list EPs, singles and compilations too.
+        "}
+    );
+}
+
+#[test]
+fn copy_with_an_album_link_copies_its_cover_link() {
+    let mut server = mockito::Server::new();
+    let album = fixture("tidal/album.json", &server);
+    let _mocks = mock_tidal_album(&mut server, &album);
+
+    let output = covers(&server, &["--copy", TIDAL_ALBUM_LINK]).unwrap();
+
+    assert_eq!(output.stdout, "");
+    assert_eq!(
+        output.stderr,
+        "Copied the cover link of “Live at the Roundhouse” to the clipboard.\n"
+    );
+    assert_eq!(
+        output.clipboard.as_deref(),
+        Some("https://resources.tidal.com/images/roundhouse/1280x1280.jpg\n")
+    );
+
+    let output = covers(&server, &["--copy", "--json", TIDAL_ALBUM_LINK]).unwrap();
+    assert_eq!(
+        output.stderr,
+        "Copied “Live at the Roundhouse” to the clipboard.\n"
+    );
+    assert!(output.clipboard.unwrap().contains("\"album\": {"));
+}
+
+#[test]
+fn a_clipboard_that_fails_is_an_error() {
+    let mut server = mockito::Server::new();
+    let _mocks = mock_spotify(&mut server, "album");
+    let config = Config {
+        clipboard: Rc::new(FakeClipboard {
+            broken: true,
+            ..FakeClipboard::default()
+        }),
+        ..config(&server)
+    };
+    let cli = Cli::try_parse_from(["covers", "--json", "--copy", SPOTIFY_LINK]).unwrap();
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+
+    let err = run(&cli, &config, &mut stdout, &mut stderr, &()).unwrap_err();
+
+    assert_eq!(
+        err.to_string(),
+        "couldn't copy to the clipboard: xclip failed (exit status: 1)\n\
+         Leave out --copy to print the output instead."
+    );
+    assert!(stdout.is_empty() && stderr.is_empty());
 }

@@ -62,9 +62,10 @@ only implicitly. "Guarded by" names the tests that fail if the behavior changes;
 - Check by hand: `script -q /dev/null target/debug/covers <link>` shows the spinner and
   that it's cleared before the summary.
 
-### anstream / anstyle (`src/output.rs`, `src/main.rs`)
+### anstream / anstyle (`src/output.rs`, `src/main.rs`, `src/app.rs`)
 - `anstream::stdout()/stderr()` strip styles when not a terminal or with `NO_COLOR`;
   `ColorChoice::write_global()` applies `--color`.
+- `anstream::StripStream::new(Vec::new())` / `into_inner()` render the plain text for `--copy`.
 - `anstyle::Style` constants rendered with `{STYLE}` / `{STYLE:#}`; tests strip with
   `anstream::adapter::strip_str`.
 - Guarded by: `output::tests` (`text_is_styled` pins the exact escape codes).

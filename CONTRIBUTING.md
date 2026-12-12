@@ -95,14 +95,15 @@ cli ──▶ credentials ──▶ providers::{spotify, tidal} ──▶ albums
 | Module        | Responsibility                                                              |
 | ------------- | --------------------------------------------------------------------------- |
 | `main.rs`     | The binary: parses arguments, sets up colors and the spinner, prints errors. |
-| `app.rs`      | `run`: one invocation, from credentials to output: an artist's albums, or one album's cover. `Config` holds everything that differs between production and tests. |
+| `app.rs`      | `run`: one invocation, from credentials to output: an artist's albums, or one album's cover. `Config` holds everything that differs between production and tests, including the clipboard. |
 | `cli.rs`      | The command line (clap derive).                                              |
 | `link.rs`     | Artist and TIDAL album links → what to look up (`FromStr`, so clap validates links). |
 | `credentials.rs` | Credential and `COVERS_COUNTRY` lookup: environment, `./.env`, the per-user `credentials.env`. |
 | `providers/`  | One module per service, turning its API into a `catalog::Catalog`. Shared OAuth client-credentials flow in `mod.rs`. |
 | `http.rs`     | Blocking HTTP (ureq) with retries for 429/5xx and readable errors.           |
 | `albums.rs`   | Pure selection logic: best cover, live-album detection, de-duplication (keeping the best-sounding copy), audio badges, sorting. |
-| `output.rs`   | Text and JSON rendering.                                                     |
+| `output.rs`   | Text and JSON rendering, and the line that confirms `--copy`.                |
+| `clipboard.rs` | `--copy`: the `Clipboard` trait, and the system clipboard through the platform's own tool (`pbcopy`, `clip`, `wl-copy`/`xclip`/`xsel`), so the copy outlives `covers` on X11 and Wayland. Tests use a fake. |
 | `progress.rs` | The spinner, and retry notices on stderr.                                    |
 | `error.rs`    | The `Error` enum. Every message is written for the end user.                 |
 

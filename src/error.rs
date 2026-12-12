@@ -114,6 +114,29 @@ pub enum Error {
         reason: String,
     },
 
+    /// `--copy` found none of the platform's clipboard tools.
+    #[error(
+        "--copy found no clipboard tool: it looked for {tools}\n{next}",
+        tools = and_list(.tools),
+        next = if .hint.is_empty() {
+            "Leave out --copy to print the output instead.".to_owned()
+        } else {
+            format!("{} Or leave out --copy to print the output instead.", .hint)
+        },
+    )]
+    NoClipboardTool {
+        tools: Vec<String>,
+        /// How to install one, if that's up to the user.
+        hint: &'static str,
+    },
+
+    /// A clipboard tool for `--copy` didn't work.
+    #[error(
+        "couldn't copy to the clipboard: {tool} failed ({reason})\n\
+         Leave out --copy to print the output instead."
+    )]
+    Clipboard { tool: String, reason: String },
+
     /// Writing the output failed (for example, a closed pipe).
     #[error(transparent)]
     Output(#[from] io::Error),
@@ -125,6 +148,15 @@ fn config_file_name(path: Option<&Path>) -> String {
         || "the config file".into(),
         |path| path.display().to_string(),
     )
+}
+
+/// "a", "a and b", "a, b and c".
+pub(crate) fn and_list(items: &[String]) -> String {
+    match items.split_last() {
+        None => String::new(),
+        Some((last, [])) => last.clone(),
+        Some((last, rest)) => format!("{} and {last}", rest.join(", ")),
+    }
 }
 
 impl Error {

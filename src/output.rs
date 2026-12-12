@@ -4,6 +4,8 @@
 //! a one-line summary goes to stderr ([`write_summary`]) and the albums to
 //! stdout ([`write_text`]). For an album link, the cover link is all there is
 //! ([`write_cover`]). JSON output ([`write_json`]) is a single document on stdout.
+//! With `--copy`, the same output goes to the clipboard, and one line on stderr
+//! says what it holds ([`write_copied`], [`write_copied_album`]).
 //!
 //! Styles are always written; the caller's stream decides whether to keep them
 //! (see [`anstream`]), so colors disappear when piping or with `NO_COLOR`.
@@ -15,6 +17,8 @@ use serde::Serialize;
 
 use crate::albums::{Album, Category};
 use crate::catalog::{Artist, Include, Service};
+use crate::cli::Format;
+use crate::error::and_list;
 
 const HEADING: Style = Style::new().bold();
 const DIM: Style = Style::new().dimmed();
@@ -50,6 +54,16 @@ impl Report {
             .iter()
             .filter(|album| album.category == category)
             .count()
+    }
+
+    /// "2 studio albums", "1 live album", … for the categories that have albums.
+    fn counts(&self) -> Vec<String> {
+        Category::ALL
+            .into_iter()
+            .map(|category| (category, self.count(category)))
+            .filter(|&(_, count)| count > 0)
+            .map(|(category, count)| category.count(count))
+            .collect()
     }
 }
 
@@ -116,13 +130,35 @@ pub fn write_summary(w: &mut dyn Write, report: &Report) -> io::Result<()> {
         }
         return Ok(());
     }
-    let counts: Vec<String> = Category::ALL
-        .into_iter()
-        .map(|category| (category, report.count(category)))
-        .filter(|&(_, count)| count > 0)
-        .map(|(category, count)| category.count(count))
-        .collect();
-    writeln!(w, ": {}", counts.join(", "))
+    writeln!(w, ": {}", report.counts().join(", "))
+}
+
+/// Says what `--copy` put on the clipboard:
+/// "Copied 9 studio albums and 2 live albums by Radiohead to the clipboard."
+pub fn write_copied(w: &mut dyn Write, report: &Report) -> io::Result<()> {
+    writeln!(
+        w,
+        "Copied {} by {HEADING}{}{HEADING:#} to the clipboard.",
+        and_list(&report.counts()),
+        report.artist.name
+    )
+}
+
+/// Says what `--copy` put on the clipboard for an album link: its cover link,
+/// or the whole album as JSON.
+pub fn write_copied_album(
+    w: &mut dyn Write,
+    report: &AlbumReport,
+    format: Format,
+) -> io::Result<()> {
+    let title = &report.album.title;
+    match format {
+        Format::Text => writeln!(
+            w,
+            "Copied the cover link of {HEADING}“{title}”{HEADING:#} to the clipboard."
+        ),
+        Format::Json => writeln!(w, "Copied {HEADING}“{title}”{HEADING:#} to the clipboard."),
+    }
 }
 
 /// Writes just the album's cover link, so `$(covers …)` is the link.
@@ -256,6 +292,43 @@ mod tests {
         assert_eq!(
             plain(&render(write_summary, &report)),
             "The Test Pilots on TIDAL (US): no releases with cover art found.\n"
+        );
+    }
+
+    #[test]
+    fn copied_says_what_is_on_the_clipboard() {
+        let mut report = report();
+        assert_eq!(
+            plain(&render(write_copied, &report)),
+            "Copied 2 studio albums and 1 live album by The Test Pilots to the clipboard.\n"
+        );
+        report.albums[0].category = Category::Ep;
+        report.albums[1].category = Category::Single;
+        assert_eq!(
+            plain(&render(write_copied, &report)),
+            "Copied 1 studio album, 1 EP and 1 single by The Test Pilots to the clipboard.\n"
+        );
+        report.albums.truncate(1);
+        assert_eq!(
+            plain(&render(write_copied, &report)),
+            "Copied 1 EP by The Test Pilots to the clipboard.\n"
+        );
+    }
+
+    #[test]
+    fn copied_album_names_the_album() {
+        let copied = |format| {
+            let mut out = Vec::new();
+            write_copied_album(&mut out, &album_report(), format).unwrap();
+            plain(&String::from_utf8(out).unwrap())
+        };
+        assert_eq!(
+            copied(Format::Text),
+            "Copied the cover link of “First Light” to the clipboard.\n"
+        );
+        assert_eq!(
+            copied(Format::Json),
+            "Copied “First Light” to the clipboard.\n"
         );
     }
 
