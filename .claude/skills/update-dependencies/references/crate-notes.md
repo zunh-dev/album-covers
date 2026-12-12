@@ -15,8 +15,14 @@ only implicitly. "Guarded by" names the tests that fail if the behavior changes;
 - `agent.get(url).header(k, v).call()` and `agent.post(url).header(..).send_form(pairs)`;
   responses are `http::Response<ureq::Body>`, read with `body_mut().read_to_string()`
   (default size limit 10 MB; TIDAL pages are ~50 KB).
-- Default features: rustls + ring + webpki-roots + gzip. A change of TLS backend or root
+- Default features: rustls + aws-lc-rs + webpki-roots + gzip. A change of TLS backend or root
   certificates can break HTTPS on some systems.
+- ureq may switch rustls's crypto provider in a *minor* release: 3.6.0 moved from ring to
+  aws-lc-rs (for post-quantum key exchange), which made the binary about 1.5 MB larger.
+  `aws-lc-sys` is C code built with `cc`, so every release target needs a C compiler (the
+  musl builds use `musl-tools`). To go back to ring: `default-features = false` with
+  `rustls-no-provider`, `rustls-webpki-roots` and `gzip`, plus a `rustls` dependency with
+  `ring`, installed as the agent's crypto provider.
 - Guarded by: `http::tests` (retries, Retry-After, error bodies, network errors), provider
   tests. Check by hand: a live run (`cargo test --test live -- --ignored tidal`), because the
   mock server is plain HTTP and never exercises TLS.
