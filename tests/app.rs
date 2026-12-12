@@ -216,7 +216,7 @@ fn json_output_is_one_document_on_stdout() {
 #[test]
 fn tidal_end_to_end_with_a_rate_limited_page() {
     let mut server = mockito::Server::new();
-    let page_2 = "/tidal/v2/artists/4242/relationships/albums?countryCode=US&page%5Bcursor%5D=page2&include=albums.coverArt";
+    let page_2 = "/tidal/v2/artists/4242/relationships/albums?countryCode=US&page%5Bcursor%5D=page2&include=albums.coverArt,albums.usageRules";
     let mocks = [
         server
             .mock("POST", "/tidal/token")
@@ -225,7 +225,7 @@ fn tidal_end_to_end_with_a_rate_limited_page() {
         server
             .mock(
                 "GET",
-                "/tidal/v2/artists/4242?countryCode=US&include=albums.coverArt",
+                "/tidal/v2/artists/4242?countryCode=US&include=albums.coverArt,albums.usageRules",
             )
             .with_body(fixture("tidal/artist.json", &server))
             .create(),

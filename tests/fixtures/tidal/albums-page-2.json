@@ -1,6 +1,7 @@
 {
   "data": [
     { "id": "1003", "type": "albums" },
+    { "id": "1007", "type": "albums" },
     { "id": "1004", "type": "albums" },
     { "id": "1005", "type": "albums" },
     { "id": "1006", "type": "albums" }
@@ -14,6 +15,10 @@
         "coverArt": {
           "data": [ { "id": "art1003video", "type": "artworks" }, { "id": "art1003", "type": "artworks" } ],
           "links": { "self": "/albums/1003/relationships/coverArt?countryCode=US" }
+        },
+        "usageRules": {
+          "data": { "id": "rules1003", "type": "usageRules" },
+          "links": { "self": "/albums/1003/relationships/usageRules?countryCode=US" }
         }
       }
     },
@@ -45,6 +50,10 @@
         "coverArt": {
           "data": [ { "id": "art1004", "type": "artworks" } ],
           "links": { "self": "/albums/1004/relationships/coverArt?countryCode=US" }
+        },
+        "usageRules": {
+          "data": { "id": "rules1004", "type": "usageRules" },
+          "links": { "self": "/albums/1004/relationships/usageRules?countryCode=US" }
         }
       }
     },
@@ -77,6 +86,10 @@
         "coverArt": {
           "data": [ { "id": "art1006", "type": "artworks" } ],
           "links": { "self": "/albums/1006/relationships/coverArt?countryCode=US" }
+        },
+        "usageRules": {
+          "data": { "id": "rules1006", "type": "usageRules" },
+          "links": { "self": "/albums/1006/relationships/usageRules?countryCode=US" }
         }
       }
     },
@@ -89,7 +102,52 @@
           { "href": "https://resources.tidal.com/images/first/light/1280x1280.jpg", "type": "image/jpeg", "meta": { "width": 1280, "height": 1280 } }
         ]
       }
+    },
+    {
+      "id": "rules1003",
+      "type": "usageRules",
+      "attributes": { "countryCode": "US", "paid": [], "subscription": ["STREAM", "DJ"], "free": [], "validFrom": "2019-11-22T00:00:00Z" }
+    },
+    {
+      "id": "rules1004",
+      "type": "usageRules",
+      "attributes": { "countryCode": "US", "paid": [], "subscription": ["STREAM"], "free": [], "validFrom": "2018-06-01T00:00:00Z" }
+    },
+    {
+      "id": "rules1006",
+      "type": "usageRules",
+      "attributes": { "countryCode": "US", "paid": [], "subscription": ["STREAM", "DJ"], "free": [], "validFrom": "2015-04-10T00:00:00Z" }
+    },
+    {
+      "id": "1007",
+      "type": "albums",
+      "attributes": { "title": "Live at the Roundhouse", "releaseDate": "2019-11-22", "type": "ALBUM", "albumType": "ALBUM", "mediaTags": ["HIRES_LOSSLESS", "LOSSLESS"] },
+      "relationships": {
+        "coverArt": {
+          "data": [ { "id": "art1007", "type": "artworks" } ],
+          "links": { "self": "/albums/1007/relationships/coverArt?countryCode=US" }
+        },
+        "usageRules": {
+          "data": { "id": "rules1007", "type": "usageRules" },
+          "links": { "self": "/albums/1007/relationships/usageRules?countryCode=US" }
+        }
+      }
+    },
+    {
+      "id": "art1007",
+      "type": "artworks",
+      "attributes": {
+        "mediaType": "IMAGE",
+        "files": [
+          { "href": "https://resources.tidal.com/images/roundhouse/elsewhere/1280x1280.jpg", "type": "image/jpeg", "meta": { "width": 1280, "height": 1280 } }
+        ]
+      }
+    },
+    {
+      "id": "rules1007",
+      "type": "usageRules",
+      "attributes": { "countryCode": "US", "paid": [], "subscription": [], "free": [] }
     }
   ],
-  "links": { "self": "/artists/4242/relationships/albums?include=albums.coverArt&countryCode=US&page%5Bcursor%5D=page2" }
+  "links": { "self": "/artists/4242/relationships/albums?include=albums.coverArt%2Calbums.usageRules&countryCode=US&page%5Bcursor%5D=page2" }
 }
