@@ -43,6 +43,10 @@
         "coverArt": {
           "data": [ { "id": "art1002", "type": "artworks" } ],
           "links": { "self": "/albums/1002/relationships/coverArt?countryCode=US" }
+        },
+        "usageRules": {
+          "data": { "id": "rules1002", "type": "usageRules" },
+          "links": { "self": "/albums/1002/relationships/usageRules?countryCode=US" }
         }
       }
     },
@@ -72,6 +76,10 @@
         "coverArt": {
           "data": [ { "id": "art1001", "type": "artworks" } ],
           "links": { "self": "/albums/1001/relationships/coverArt?countryCode=US" }
+        },
+        "usageRules": {
+          "data": { "id": "rules1001", "type": "usageRules" },
+          "links": { "self": "/albums/1001/relationships/usageRules?countryCode=US" }
         }
       }
     },
@@ -84,7 +92,17 @@
           { "href": "https://resources.tidal.com/images/night/drive/1280x1280.jpg", "type": "image/jpeg", "meta": { "width": 1280, "height": 1280 } }
         ]
       }
+    },
+    {
+      "id": "rules1001",
+      "type": "usageRules",
+      "attributes": { "countryCode": "US", "paid": [], "subscription": ["STREAM", "DJ"], "free": [], "validFrom": "2015-04-10T00:00:00Z" }
+    },
+    {
+      "id": "rules1002",
+      "type": "usageRules",
+      "attributes": { "countryCode": "US", "paid": [], "subscription": ["STREAM", "DJ"], "free": [], "validFrom": "2021-03-05T00:00:00Z" }
     }
   ],
-  "links": { "self": "/artists/4242?include=albums.coverArt&countryCode=US" }
+  "links": { "self": "/artists/4242?include=albums.coverArt%2Calbums.usageRules&countryCode=US" }
 }

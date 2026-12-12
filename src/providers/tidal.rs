@@ -4,8 +4,8 @@
 //!
 //! ```text
 //! POST https://auth.tidal.com/v1/oauth2/token
-//! GET  /v2/artists/{id}?countryCode=…&include=albums.coverArt
-//! GET  /v2/artists/{id}/relationships/albums?countryCode=…&include=albums.coverArt&page[cursor]=…
+//! GET  /v2/artists/{id}?countryCode=…&include=albums.coverArt,albums.usageRules
+//! GET  /v2/artists/{id}/relationships/albums?countryCode=…&include=albums.coverArt,albums.usageRules&page[cursor]=…
 //!      (repeated while there is a `next` link)
 //! ```
 //!
@@ -18,9 +18,9 @@
 //!
 //! * Responses are JSON:API documents: related resources arrive in a shared
 //!   `included` array and are joined by `type` and `id`.
-//! * `include=albums.coverArt` returns the albums *and* their cover art in
-//!   the same response. The artist request already carries the first page of
-//!   albums, so most artists need a single API request.
+//! * `include=albums.coverArt,albums.usageRules` returns the albums *and* their
+//!   cover art and usage rules in the same response. The artist request already
+//!   carries the first page of albums, so most artists need a single API request.
 //! * Pages hold 20 albums. There is no page-size parameter and no server-side
 //!   album-type filter (`filter[albumType]` is rejected), so singles are paged
 //!   through even when only albums are wanted.
@@ -30,6 +30,14 @@
 //! * TIDAL has no "compilation" album type. Covers go up to 1280×1280 px; an
 //!   artwork lists its files from the largest (1280×1280) down to 80×80.
 //! * An unknown album ID, or one not in the country's catalog, is a 404.
+//! * A country's catalog also lists copies of an album that can't be played there,
+//!   such as a label's copy for another region: Talking Heads' "Naked" is 68714385
+//!   (Sire, hi-res) and 126957 (Parlophone, lossless), and in Finland only 126957
+//!   plays. Such a copy has `accessType: PUBLIC` like the others, and its page opens
+//!   with "not available in your region". Its usage rules allow nothing
+//!   (`subscription: []`), so albums whose rules don't allow `STREAM` are skipped.
+//!   The deprecated `availability` attribute says the same by being absent.
+//!   (`replaceMedia`, which swaps in a playable copy, needs an internal access tier.)
 //! * An album's `mediaTags` name its audio formats: `LOSSLESS` (16-bit/44.1 kHz),
 //!   `HIRES_LOSSLESS` (24-bit, up to 192 kHz) and `DOLBY_ATMOS`. TIDAL often lists
 //!   the same album several times, once per format, under different IDs. The exact
@@ -47,9 +55,9 @@ use crate::credentials::Credentials;
 use crate::error::{Error, Result};
 use crate::http::Client;
 
-/// Albums plus their cover art. TIDAL includes the intermediate `albums` of a
-/// nested include, so `albums,albums.coverArt` isn't needed.
-const INCLUDE: &str = "include=albums.coverArt";
+/// Albums plus their cover art and usage rules. TIDAL includes the intermediate
+/// `albums` of a nested include, so `albums,albums.coverArt` isn't needed.
+const INCLUDE: &str = "include=albums.coverArt,albums.usageRules";
 
 impl Endpoints {
     /// The real TIDAL endpoints.
@@ -163,7 +171,8 @@ fn headers(authorization: &str) -> [(&'static str, &str); 2] {
     ]
 }
 
-/// The releases `identifiers` refer to, looked up in `included`, of the requested types.
+/// The releases `identifiers` refer to, looked up in `included`, of the requested
+/// types and streamable in the catalog country.
 fn collect(identifiers: &[Identifier], included: &[Included], query: Query<'_>) -> Vec<Release> {
     let albums: HashMap<&str, (&AlbumAttributes, &AlbumRelationships)> = included
         .iter()
@@ -177,11 +186,21 @@ fn collect(identifiers: &[Identifier], included: &[Included], query: Query<'_>) 
         })
         .collect();
     let artworks = artworks(included);
+    let usage_rules: HashMap<&str, &UsageRulesAttributes> = included
+        .iter()
+        .filter_map(|resource| match resource {
+            Included::UsageRules { id, attributes } => Some((id.as_str(), attributes)),
+            _ => None,
+        })
+        .collect();
 
     identifiers
         .iter()
         .filter_map(|identifier| {
             let &(attributes, relationships) = albums.get(identifier.id.as_str())?;
+            if !is_streamable(relationships, &usage_rules) {
+                return None;
+            }
             Some(release(
                 &identifier.id,
                 attributes,
@@ -191,6 +210,25 @@ fn collect(identifiers: &[Identifier], included: &[Included], query: Query<'_>) 
         })
         .filter(|release| query.include.contains(release.release_type))
         .collect()
+}
+
+/// Whether a subscriber can stream the album in the catalog country, by its usage
+/// rules among `usage_rules`. An album without usage rules counts as streamable.
+fn is_streamable(
+    relationships: &AlbumRelationships,
+    usage_rules: &HashMap<&str, &UsageRulesAttributes>,
+) -> bool {
+    relationships
+        .usage_rules
+        .data
+        .as_ref()
+        .and_then(|rules| usage_rules.get(rules.id.as_str()))
+        .is_none_or(|rules| {
+            rules
+                .subscription
+                .iter()
+                .any(|usage| usage.eq_ignore_ascii_case("STREAM"))
+        })
 }
 
 /// The artworks in `included`, by ID.
@@ -335,6 +373,12 @@ struct Relationship {
     links: Links,
 }
 
+/// A to-one relationship.
+#[derive(Deserialize, Default)]
+struct ToOneRelationship {
+    data: Option<Identifier>,
+}
+
 #[derive(Deserialize)]
 struct AlbumDocument {
     data: AlbumResource,
@@ -384,6 +428,11 @@ enum Included {
         id: String,
         attributes: ArtworkAttributes,
     },
+    #[serde(rename = "usageRules")]
+    UsageRules {
+        id: String,
+        attributes: UsageRulesAttributes,
+    },
     #[serde(other)]
     Other,
 }
@@ -404,6 +453,16 @@ struct AlbumAttributes {
 struct AlbumRelationships {
     #[serde(default)]
     cover_art: Relationship,
+    #[serde(default)]
+    usage_rules: ToOneRelationship,
+}
+
+/// What an album may be used for in the catalog country, by business model.
+#[derive(Deserialize)]
+struct UsageRulesAttributes {
+    /// With a subscription, e.g. `["STREAM", "DJ"]`; empty where the album can't be played.
+    #[serde(default)]
+    subscription: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -438,7 +497,7 @@ mod tests {
     const BEARER: &str = "Bearer test-tidal-token";
     const ACCEPT: &str = "application/vnd.api+json";
     /// The artist document's `next` link, with `include` added back.
-    const PAGE_2: &str = "/v2/artists/4242/relationships/albums?countryCode=US&page%5Bcursor%5D=page2&include=albums.coverArt";
+    const PAGE_2: &str = "/v2/artists/4242/relationships/albums?countryCode=US&page%5Bcursor%5D=page2&include=albums.coverArt,albums.usageRules";
 
     fn fixture(name: &str) -> String {
         let path = format!("{}/tests/fixtures/tidal/{name}", env!("CARGO_MANIFEST_DIR"));
@@ -454,8 +513,10 @@ mod tests {
             server
                 .mock(
                     "GET",
-                    format!("/v2/artists/4242?countryCode={country}&include=albums.coverArt")
-                        .as_str(),
+                    format!(
+                        "/v2/artists/4242?countryCode={country}&include=albums.coverArt,albums.usageRules"
+                    )
+                    .as_str(),
                 )
                 .match_header("authorization", BEARER)
                 .match_header("accept", ACCEPT)
@@ -518,6 +579,10 @@ mod tests {
         assert_eq!(catalog.artist.url, "https://tidal.com/artist/4242/u");
 
         // Albums only, in TIDAL's order (the order of `data`, not of `included`).
+        // The hi-res "Live at the Roundhouse" (1007) can't be streamed in the
+        // catalog country, so it is skipped.
+        let ids: Vec<_> = catalog.releases.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(ids, ["1001", "1002", "1003", "1006"]);
         let titles: Vec<_> = catalog.releases.iter().map(|r| r.title.as_str()).collect();
         assert_eq!(
             titles,
@@ -588,8 +653,10 @@ mod tests {
                 ReleaseType::Album,
             ]
         );
-        assert_eq!(catalog.releases[4].images, []); // no cover art
-        assert_eq!(catalog.releases[4].formats, Formats::default()); // no mediaTags
+        // The single has no cover art, mediaTags or usage rules, and is kept.
+        assert_eq!(catalog.releases[4].id, "1005");
+        assert_eq!(catalog.releases[4].images, []);
+        assert_eq!(catalog.releases[4].formats, Formats::default());
     }
 
     #[test]
@@ -631,7 +698,7 @@ mod tests {
         server
             .mock(
                 "GET",
-                "/v2/artists/4242?countryCode=US&include=albums.coverArt",
+                "/v2/artists/4242?countryCode=US&include=albums.coverArt,albums.usageRules",
             )
             .with_status(404)
             .with_body(r#"{"errors":[{"code":"NOT_FOUND","detail":"Artist not found"}]}"#)
@@ -737,15 +804,15 @@ mod tests {
                 links("/artists/1/relationships/albums?countryCode=US&page%5Bcursor%5D=x")
             )
             .unwrap(),
-            "https://openapi.tidal.com/v2/artists/1/relationships/albums?countryCode=US&page%5Bcursor%5D=x&include=albums.coverArt"
+            "https://openapi.tidal.com/v2/artists/1/relationships/albums?countryCode=US&page%5Bcursor%5D=x&include=albums.coverArt,albums.usageRules"
         );
         assert_eq!(
             next_page_url(
                 &endpoints,
-                links("/artists/1/relationships/albums?include=albums.coverArt&page%5Bcursor%5D=x")
+                links("/artists/1/relationships/albums?include=albums.coverArt%2Calbums.usageRules&page%5Bcursor%5D=x")
             )
             .unwrap(),
-            "https://openapi.tidal.com/v2/artists/1/relationships/albums?include=albums.coverArt&page%5Bcursor%5D=x"
+            "https://openapi.tidal.com/v2/artists/1/relationships/albums?include=albums.coverArt%2Calbums.usageRules&page%5Bcursor%5D=x"
         );
         assert_eq!(next_page_url(&endpoints, Links::default()), None);
     }

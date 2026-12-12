@@ -31,7 +31,8 @@ Paste a TIDAL album link and get just its cover.
   *Share* menu, or from the browser's address bar.
 - **The biggest cover there is:** 1280×1280 pixels on TIDAL, 640×640 on Spotify.
 - **The best-sounding copy.** On TIDAL, each album is marked Lossless, Hi-Res or Atmos, and when
-  TIDAL lists an album more than once, the link goes to the best-sounding copy.
+  TIDAL lists an album more than once, the link goes to the best-sounding copy that plays in your
+  country.
 - **A list worth reading.** Studio and live albums are listed separately, duplicate editions are
   dropped, and albums the artist only guests on are left out.
 - **One album's cover, too.** Paste a TIDAL album link and `covers` prints only the link to its
@@ -184,6 +185,9 @@ echo 'COVERS_COUNTRY=FI' >> ~/.config/album-covers/credentials.env
 ```
 
 `--country` still picks another catalog for a single run.
+
+A TIDAL catalog can also list copies of an album that don't play in that country, such as another
+region's release. `covers` leaves them out, so an album without a playable copy isn't listed.
 
 ## Usage
 
