@@ -14,66 +14,122 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CARGO_TERM_COLOR: always
-  RUSTFLAGS: -D warnings
-  RUSTDOCFLAGS: -D warnings
+  GOLANGCI_LINT_VERSION: v2.16.0
+  GOVULNCHECK_VERSION: v1.11.0
+  GO_LICENSES_VERSION: v2.0.1
 
 jobs:
   lint:
-    name: Format, Clippy, docs
-    runs-on: ubuntu-latest
+    name: Lint & format
+    # 4 vCPU keeps parallel linting + cold golangci-lint builds under 1 billed minute.
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Install the pinned toolchain (rust-toolchain.toml)
-        run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --all --check
-      - run: cargo clippy --all-targets --locked
-      - run: cargo doc --no-deps --locked
+      - id: go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Check go.mod and go.sum tidiness
+        run: go mod tidy -diff
+      - name: Restore golangci-lint binary
+        id: cache-lint
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/covers-ci-bin/golangci-lint
+          key: golangci-lint-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ env.GOLANGCI_LINT_VERSION }}
+      - name: Install golangci-lint
+        run: |
+          bin="$HOME/.cache/covers-ci-bin"
+          mkdir -p "$bin"
+          echo "$bin" >> "$GITHUB_PATH"
+          if [ ! -x "$bin/golangci-lint" ]; then
+            GOBIN="$bin" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${{ env.GOLANGCI_LINT_VERSION }}
+          fi
+      - name: Check formatting
+        run: |
+          diff=$(golangci-lint fmt --diff)
+          if [ -n "$diff" ]; then
+            echo "$diff"
+            exit 1
+          fi
+      - name: Run golangci-lint
+        run: |
+          golangci-lint run
+          golangci-lint run --build-tags=live
+          GOOS=windows GOARCH=amd64 golangci-lint run ./internal/cli ./cmd/covers
 
   test:
-    name: Test (${{ matrix.os }})
+    name: Test (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          # Smallest runner per OS: the test suite finishes well under 1 billed minute on each.
+          - { label: linux, os: blacksmith-2vcpu-ubuntu-2404 }
+          - { label: macos, os: blacksmith-6vcpu-macos-latest }
+          - { label: windows, os: blacksmith-2vcpu-windows-2025 }
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Install the pinned toolchain (rust-toolchain.toml)
-        run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo test --locked
-      - name: Run the release binary
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Run tests with race detector
+        run: go test -race -count=1 ./...
+      - name: Compile live tests
+        shell: bash
         run: |
-          cargo build --release --locked
-          ./target/release/covers --version
-          ./target/release/covers --help
-
-  msrv:
-    name: Minimum supported Rust version
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Install the toolchain named by rust-version in Cargo.toml
+          go test -tags=live -c -o live.test ./internal/app
+          rm -f live.test
+      - name: Build and smoke-test binary
+        shell: bash
         run: |
-          msrv=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
-          rustup toolchain install "$msrv" --profile minimal
-          echo "RUSTUP_TOOLCHAIN=$msrv" >> "$GITHUB_ENV"
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo check --locked
+          ext=""
+          if [ "${{ matrix.label }}" = windows ]; then ext=".exe"; fi
+          go build -trimpath -o "covers$ext" ./cmd/covers
+          "./covers$ext" --version
+          "./covers$ext" --help > /dev/null
 
-  dependencies:
-    name: Dependencies (cargo-deny)
-    runs-on: ubuntu-latest
+  security:
+    name: Security & licenses
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      - id: go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Verify module checksums
+        run: go mod verify
+      - name: Restore security tool binaries
+        id: cache-sec
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/covers-ci-bin/govulncheck
+            ~/.cache/covers-ci-bin/go-licenses
+          key: sec-tools-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ env.GOVULNCHECK_VERSION }}-${{ env.GO_LICENSES_VERSION }}
+      - name: Install security tools
+        run: |
+          bin="$HOME/.cache/covers-ci-bin"
+          mkdir -p "$bin"
+          echo "$bin" >> "$GITHUB_PATH"
+          if [ ! -x "$bin/govulncheck" ]; then
+            GOBIN="$bin" go install golang.org/x/vuln/cmd/govulncheck@${{ env.GOVULNCHECK_VERSION }}
+          fi
+          if [ ! -x "$bin/go-licenses" ]; then
+            GOBIN="$bin" go install github.com/google/go-licenses/v2@${{ env.GO_LICENSES_VERSION }}
+          fi
+      - name: Scan vulnerabilities (govulncheck)
+        run: govulncheck ./...
+      - name: Check dependency licenses (go-licenses)
+        run: go-licenses check ./cmd/covers --disallowed_types=forbidden,restricted,reciprocal,unknown

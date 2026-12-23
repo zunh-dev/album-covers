@@ -1,10 +1,10 @@
 name: Release
 
-# Pushing a version tag (e.g. `v0.2.0`, matching Cargo.toml) builds `covers` for every
+# Pushing a version tag (e.g. `v0.5.0`) builds static `covers` binaries for every
 # platform and publishes a GitHub release with the archives, SHA256SUMS and build
-# provenance attestations. A tag with a pre-release suffix (`v0.3.0-rc.1`) is published
-# as a pre-release. Pull requests that change this file, the dependencies or the toolchain
-# run the builds as a dry run, without attesting or publishing.
+# provenance attestations. A tag with a pre-release suffix (`v0.5.0-rc.1`) is
+# published as a pre-release. Pull requests that change this file, `go.mod` or
+# `go.sum` run the builds as a dry run, without attesting or publishing.
 
 on:
   push:
@@ -13,9 +13,8 @@ on:
     # Changes that can break a release build while CI's native builds still pass.
     paths:
       - .github/workflows/release.yml
-      - Cargo.toml
-      - Cargo.lock
-      - rust-toolchain.toml
+      - go.mod
+      - go.sum
   workflow_dispatch:
 
 permissions:
@@ -25,13 +24,10 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  CARGO_TERM_COLOR: always
-
 jobs:
   version:
     name: Check the tag
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 30 # includes waiting for CI on the tagged commit
     permissions:
       contents: read
@@ -53,14 +49,13 @@ jobs:
             echo "::error::Release $TAG is already published, so it can't get binaries. Release the next version instead (see CONTRIBUTING.md)."
             exit 1
           fi
-      - name: The tag must match the version in Cargo.toml
+      - name: The tag must be valid semver
         if: startsWith(github.ref, 'refs/tags/')
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-          if [ "$TAG" != "v$version" ]; then
-            echo "::error::Tag $TAG doesn't match Cargo.toml (version $version). Bump the version first."
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag $TAG is not a valid semver tag like v0.5.0 or v0.5.0-rc.1."
             exit 1
           fi
       - name: The tagged commit must be on main
@@ -69,7 +64,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           if ! git merge-base --is-ancestor HEAD origin/main; then
-            echo "::error::Tag $TAG isn't on main. Tag the merge commit of the version bump on main."
+            echo "::error::Tag $TAG isn't on main. Tag a commit on main."
             exit 1
           fi
       - name: CI must have passed on the tagged commit
@@ -90,7 +85,7 @@ jobs:
             echo "::error::CI hasn't run on $commit (tag $TAG). Tag a commit on main that CI has checked."
             exit 1
           fi
-          # Waits if CI is still running, e.g. when the tag is pushed right after the merge.
+          # Waits if CI is still running, e.g. when the tag is pushed right after a merge.
           gh run watch "$run" --repo "$GITHUB_REPOSITORY" --interval 30 > /dev/null
           conclusion=$(gh run view "$run" --repo "$GITHUB_REPOSITORY" --json conclusion --jq .conclusion)
           if [ "$conclusion" != success ]; then
@@ -99,68 +94,96 @@ jobs:
           fi
 
   build:
-    name: Build (${{ matrix.target }})
+    name: Build (${{ matrix.label }})
     needs: version
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest }
-          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
-          - { target: aarch64-apple-darwin, os: macos-latest }
-          # Cross-compiled, so the smoke test runs it under Rosetta.
-          - { target: x86_64-apple-darwin, os: macos-latest, exec: arch -x86_64 }
-          # Static C runtime, so the binary doesn't need the Visual C++ redistributable.
-          - { target: x86_64-pc-windows-msvc, os: windows-latest, rustflags: -C target-feature=+crt-static }
-    env:
-      RUSTFLAGS: ${{ matrix.rustflags }}
+          - { label: linux-amd64, goos: linux, arches: amd64, os: blacksmith-2vcpu-ubuntu-2404, smoke: true }
+          - { label: linux-arm64, goos: linux, arches: arm64, os: blacksmith-2vcpu-ubuntu-2404-arm, smoke: true }
+          # Both macOS architectures share one M4 runner (halving macOS runner cost) and stay under 1 billed minute.
+          - { label: darwin, goos: darwin, arches: "arm64 amd64", os: blacksmith-6vcpu-macos-latest, smoke: true }
+          - { label: windows-amd64, goos: windows, arches: amd64, os: blacksmith-2vcpu-windows-2025, smoke: true }
+          # Cross-compiled on Linux (2x faster & cheaper than a Windows VM when not smoke-testing).
+          - { label: windows-arm64, goos: windows, arches: arm64, os: blacksmith-2vcpu-ubuntu-2404, smoke: false }
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Install the pinned toolchain and the target
-        run: |
-          rustup toolchain install
-          rustup target add ${{ matrix.target }}
-      - name: Install musl tools
-        if: contains(matrix.target, 'musl')
-        run: sudo apt-get update && sudo apt-get install -y musl-tools
       # No build cache: release binaries are always built from scratch.
-      - name: Build
-        run: cargo build --release --locked --target ${{ matrix.target }}
-      - name: Install Rosetta
-        if: matrix.target == 'x86_64-apple-darwin'
-        run: arch -x86_64 /usr/bin/true 2> /dev/null || sudo softwareupdate --install-rosetta --agree-to-license
-      - name: Smoke test
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build, smoke test, and package
         shell: bash
+        env:
+          CGO_ENABLED: "0"
+          GOOS: ${{ matrix.goos }}
         run: |
-          ${{ matrix.exec }} target/${{ matrix.target }}/release/covers --version
-          ${{ matrix.exec }} target/${{ matrix.target }}/release/covers --help > /dev/null
-      - name: Package
-        shell: bash
-        run: |
-          name="album-covers-${{ matrix.target }}"
-          staging=$(mktemp -d)
-          # Links to other files in the repository would be broken in the archive, so
-          # they point at this commit on GitHub instead.
-          sed -E \
-            -e "s|\]\(([^)#:]+)\)|](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/\1)|g" \
-            -e "s|src=\"([^\"#:]+)\"|src=\"https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/\1\"|g" \
-            README.md > "$staging/README.md"
-          cp LICENSE-MIT LICENSE-APACHE "$staging/"
-          mkdir -p dist
-          if [ "$RUNNER_OS" = Windows ]; then
-            cp "target/${{ matrix.target }}/release/covers.exe" "$staging/"
-            (cd "$staging" && 7z a -tzip "$GITHUB_WORKSPACE/dist/$name.zip" covers.exe README.md LICENSE-MIT LICENSE-APACHE)
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            version="${GITHUB_REF_NAME#v}"
           else
-            cp "target/${{ matrix.target }}/release/covers" "$staging/"
-            tar -C "$staging" -czf "dist/$name.tar.gz" covers README.md LICENSE-MIT LICENSE-APACHE
+            version="0.0.0-dryrun"
           fi
+          ext=""
+          if [ "$GOOS" = windows ]; then ext=".exe"; fi
+          mkdir -p dist
+
+          for goarch in ${{ matrix.arches }}; do
+            echo "::group::Build $GOOS-$goarch"
+            bin="build/$GOOS-$goarch/covers$ext"
+            mkdir -p "$(dirname "$bin")"
+            GOARCH="$goarch" go build -trimpath \
+              -ldflags "-s -w -X github.com/zunh-dev/album-covers/internal/version.Version=$version" \
+              -o "$bin" ./cmd/covers
+
+            if [ "${{ matrix.smoke }}" = true ]; then
+              if [ "$GOOS" = darwin ] && [ "$goarch" = amd64 ]; then
+                if arch -x86_64 /usr/bin/true 2> /dev/null; then
+                  arch -x86_64 "$bin" --version
+                  arch -x86_64 "$bin" --help > /dev/null
+                else
+                  echo "Rosetta not installed; skipping darwin-amd64 execution smoke test."
+                fi
+              else
+                "$bin" --version
+                "$bin" --help > /dev/null
+              fi
+            fi
+
+            name="album-covers-$GOOS-$goarch"
+            staging=$(mktemp -d)
+            # Links to other files in the repository would be broken in the archive, so
+            # they point at this commit on GitHub instead.
+            sed -E \
+              -e "s|\]\(([^)#:]+)\)|](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/\1)|g" \
+              -e "s|src=\"([^\"#:]+)\"|src=\"https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/\1\"|g" \
+              README.md > "$staging/README.md"
+            cp LICENSE-MIT LICENSE-APACHE "$staging/"
+            cp "$bin" "$staging/covers$ext"
+
+            if [ "$GOOS" = windows ]; then
+              if command -v 7z > /dev/null; then
+                (cd "$staging" && 7z a -tzip "$GITHUB_WORKSPACE/dist/$name.zip" covers.exe README.md LICENSE-MIT LICENSE-APACHE)
+              elif command -v zip > /dev/null; then
+                (cd "$staging" && zip -q "$GITHUB_WORKSPACE/dist/$name.zip" covers.exe README.md LICENSE-MIT LICENSE-APACHE)
+              else
+                (cd "$staging" && python3 -m zipfile -c "$GITHUB_WORKSPACE/dist/$name.zip" covers.exe README.md LICENSE-MIT LICENSE-APACHE)
+              fi
+            else
+              tar -C "$staging" -czf "dist/$name.tar.gz" covers README.md LICENSE-MIT LICENSE-APACHE
+            fi
+            rm -rf "$staging"
+            echo "::endgroup::"
+          done
           ls -l dist
       - uses: actions/upload-artifact@v7
         with:
-          name: album-covers-${{ matrix.target }}
+          name: album-covers-${{ matrix.label }}
           path: dist/*
           if-no-files-found: error
 
@@ -168,7 +191,7 @@ jobs:
     name: Publish the release
     needs: build
     if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     # Only this job, which runs for tags alone, can attest, so pull request runs can't.
     permissions:
       contents: write
@@ -201,8 +224,8 @@ jobs:
               --prerelease="$prerelease" --title "album-covers $TAG" --generate-notes
           fi
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber dist/*
-          # Only the newest stable version becomes Latest: not a pre-release (v0.3.0-rc.1),
-          # and not a fix for an older line (v0.1.1 after v0.2.0).
+          # Only the newest stable version becomes Latest: not a pre-release (v0.5.0-rc.1),
+          # and not a fix for an older line (v0.4.1 after v0.5.0).
           newest=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --paginate \
             --jq '.[].ref | ltrimstr("refs/tags/") | select(contains("-") | not)' | sort -V | tail -n 1)
           latest=$([ "$TAG" = "$newest" ] && echo true || echo false)

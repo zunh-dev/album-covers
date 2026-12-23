@@ -1,5 +1,8 @@
-# Build output
-/target/
+# Build and test output
+/covers
+/covers.exe
+/dist/
+coverage.out
 
 # Local credentials (see .env.example)
 .env
