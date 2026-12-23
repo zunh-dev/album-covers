@@ -11,7 +11,7 @@ import (
 	"github.com/zunh-dev/album-covers/internal/albums"
 	"github.com/zunh-dev/album-covers/internal/catalog"
 	"github.com/zunh-dev/album-covers/internal/clipboard"
-	"github.com/zunh-dev/album-covers/internal/credentials"
+	"github.com/zunh-dev/album-covers/internal/config"
 	"github.com/zunh-dev/album-covers/internal/httpclient"
 	"github.com/zunh-dev/album-covers/internal/link"
 	"github.com/zunh-dev/album-covers/internal/output"
@@ -44,7 +44,7 @@ type Options struct {
 
 // Config holds everything that differs between production and tests.
 type Config struct {
-	Credentials *credentials.Sources
+	Credentials *config.Sources
 	Spotify     providers.Endpoints
 	Tidal       providers.Endpoints
 	Retry       httpclient.RetryPolicy
@@ -55,7 +55,7 @@ type Config struct {
 // StandardConfig constructs the production Config using real endpoints,
 // standard credential locations, and the system clipboard.
 func StandardConfig() (Config, error) {
-	sources, err := credentials.Standard()
+	sources, err := config.Standard()
 	if err != nil {
 		return Config{}, err
 	}
@@ -148,7 +148,7 @@ func fetch(
 	opts Options,
 	cfg Config,
 	client *httpclient.Client,
-	creds credentials.Credentials,
+	creds config.Credentials,
 	country string,
 ) (fetchedResult, error) {
 	switch opts.Link.Kind {

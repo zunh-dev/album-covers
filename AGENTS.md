@@ -20,10 +20,10 @@ provider packages document each API's quirks.
   behind `//go:build live`.
 - Errors the user may see are typed errors with complete, friendly messages. Usage errors exit 2;
   runtime errors exit 1; broken stdout pipes exit 0 silently.
-- Credentials come from the environment, `./.env`, or the per-user `credentials.env`
-  (`~/.config/album-covers/credentials.env` on macOS/Linux honoring `XDG_CONFIG_HOME`,
-  `%APPDATA%\album-covers\credentials.env` on Windows). Never print or log secrets, never commit
-  real ones, and never read other projects' `.env` files.
+- Credentials and default country come from environment variables or the per-user `config.toml`
+  (`~/.config/album-covers/config.toml` on macOS/Linux honoring `XDG_CONFIG_HOME`,
+  `%APPDATA%\album-covers\config.toml` on Windows), configurable via `covers setup`. Never print
+  or log secrets, never commit real ones, and never echo offending TOML line text in parse errors.
 - Keep `README.md` for end users; developer documentation goes in `CONTRIBUTING.md`.
 - Keep runtime dependencies minimal and permissively licensed (checked by `go-licenses`).
 - Before committing: `golangci-lint fmt`, `golangci-lint run`, `go test -race ./...`,

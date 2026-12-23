@@ -19,7 +19,7 @@ import (
 	"github.com/zunh-dev/album-covers/internal/catalog"
 	"github.com/zunh-dev/album-covers/internal/cli"
 	"github.com/zunh-dev/album-covers/internal/clipboard"
-	"github.com/zunh-dev/album-covers/internal/credentials"
+	"github.com/zunh-dev/album-covers/internal/config"
 	"github.com/zunh-dev/album-covers/internal/httpclient"
 	"github.com/zunh-dev/album-covers/internal/providers"
 	"github.com/zunh-dev/album-covers/internal/style"
@@ -101,7 +101,7 @@ func testConfig(handler http.Handler) app.Config {
 	retry := httpclient.DefaultRetryPolicy()
 	retry.Backoff = 0
 	return app.Config{
-		Credentials: credentials.New().WithVars(map[string]string{
+		Credentials: config.New().WithVars(map[string]string{
 			"SPOTIFY_CLIENT_ID":     "id",
 			"SPOTIFY_CLIENT_SECRET": "secret",
 			"TIDAL_CLIENT_ID":       "id",

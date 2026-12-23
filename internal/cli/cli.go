@@ -12,9 +12,11 @@ import (
 
 	"github.com/zunh-dev/album-covers/internal/app"
 	"github.com/zunh-dev/album-covers/internal/catalog"
+	"github.com/zunh-dev/album-covers/internal/config"
 	"github.com/zunh-dev/album-covers/internal/link"
 	"github.com/zunh-dev/album-covers/internal/output"
 	"github.com/zunh-dev/album-covers/internal/progress"
+	"github.com/zunh-dev/album-covers/internal/setup"
 	"github.com/zunh-dev/album-covers/internal/style"
 	"github.com/zunh-dev/album-covers/internal/version"
 )
@@ -30,6 +32,10 @@ const helpText = `List an artist's albums with links to the albums and their cov
 or print the cover link of one TIDAL album.
 
 Usage: covers [OPTIONS] <LINK>
+       covers setup
+
+Commands:
+  setup   Interactively configure TIDAL/Spotify credentials and catalog country
 
 Arguments:
   <LINK>  Link to an artist on Spotify or TIDAL, or to an album on TIDAL (see the examples below)
@@ -38,7 +44,7 @@ Options:
   -i, --include <TYPES>  Also list other release types (comma-separated; for artist links)
                          [possible values: eps, singles, compilations, all]
   -c, --country <CODE>   Catalog country, a two-letter code like FI or DE; availability and
-                         album links differ by country [default: COVERS_COUNTRY, or else US]
+                         album links differ by country [default: config.toml / COVERS_COUNTRY, or else US]
   -f, --format <FORMAT>  Output format [default: text] [possible values: text, json]
       --json             Same as --format json
       --copy             Copy the output to the clipboard instead of printing it, and say what was copied
@@ -48,6 +54,7 @@ Options:
   -V, --version          Print version
 
 Examples:
+  covers setup
   covers https://tidal.com/artist/3974492
   covers --include eps,singles https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb
   covers --json https://tidal.com/artist/3974492 | jq -r '.albums[].cover.url'
@@ -55,11 +62,19 @@ Examples:
   covers https://tidal.com/album/6674220/u    (prints just the album's cover link)
 
 Credentials and settings:
-  TIDAL needs TIDAL_CLIENT_ID and TIDAL_CLIENT_SECRET; Spotify needs
-  SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET. COVERS_COUNTRY sets the
-  catalog country used without --country, for example COVERS_COUNTRY=FI.
-  Each is read from the environment, ./.env, or
-  ~/.config/album-covers/credentials.env.
+  Run ` + "`covers setup`" + ` to create ~/.config/album-covers/config.toml (with 0600
+  permissions). Environment variables (TIDAL_CLIENT_ID, TIDAL_CLIENT_SECRET,
+  SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, COVERS_COUNTRY) override config.toml.
+`
+
+const setupHelpText = `Interactively configure catalog country and TIDAL/Spotify credentials,
+and save them to ~/.config/album-covers/config.toml (permissions 0600).
+
+Usage: covers setup [OPTIONS]
+
+Options:
+      --color <WHEN>  When to use colors [default: auto] [possible values: auto, always, never]
+  -h, --help          Print help
 `
 
 // UsageError indicates invalid command-line arguments (exit code 2).
@@ -80,12 +95,17 @@ func (e *UsageError) Unwrap() error {
 type Parsed struct {
 	Options     app.Options
 	Color       style.ColorChoice
+	Setup       bool
 	ShowHelp    bool
 	ShowVersion bool
 }
 
 // Parse parses command-line arguments (excluding the program name).
 func Parse(args []string) (Parsed, error) {
+	if len(args) > 0 && args[0] == "setup" {
+		return parseSetup(args[1:])
+	}
+
 	fs := pflag.NewFlagSet("covers", pflag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 
@@ -166,14 +186,48 @@ func Parse(args []string) (Parsed, error) {
 	}, nil
 }
 
+func parseSetup(args []string) (Parsed, error) {
+	fs := pflag.NewFlagSet("covers setup", pflag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+
+	var (
+		colorVal = colorFlag(style.ColorAuto)
+		helpFlag bool
+	)
+	fs.Var(&colorVal, "color", "When to use colors")
+	fs.BoolVarP(&helpFlag, "help", "h", false, "Print help")
+
+	if err := fs.Parse(args); err != nil {
+		return Parsed{}, &UsageError{Message: err.Error(), Err: err}
+	}
+	if helpFlag {
+		return Parsed{Setup: true, ShowHelp: true}, nil
+	}
+	if pos := fs.Args(); len(pos) > 0 {
+		return Parsed{}, &UsageError{
+			Message: fmt.Sprintf("unexpected argument %q found\n\nUsage: covers setup [OPTIONS]\n\nFor more information, try 'covers setup --help'.", pos[0]),
+		}
+	}
+	return Parsed{
+		Setup: true,
+		Color: style.ColorChoice(colorVal),
+	}, nil
+}
+
 // WriteHelp writes the CLI help message to w.
 func WriteHelp(w io.Writer) error {
 	_, err := io.WriteString(w, helpText)
 	return err
 }
 
+// WriteSetupHelp writes the help message for `covers setup` to w.
+func WriteSetupHelp(w io.Writer) error {
+	_, err := io.WriteString(w, setupHelpText)
+	return err
+}
+
 // Execute parses argv, runs the command, prints errors, and returns the process exit code.
-func Execute(ctx context.Context, argv []string, out, errOut io.Writer) int {
+func Execute(ctx context.Context, argv []string, in io.Reader, out, errOut io.Writer) int {
 	parsed, err := Parse(argv)
 	if err != nil {
 		errPalette := style.Resolve(style.ColorAuto, errOut)
@@ -182,7 +236,13 @@ func Execute(ctx context.Context, argv []string, out, errOut io.Writer) int {
 	}
 
 	if parsed.ShowHelp {
-		if helpErr := WriteHelp(out); helpErr != nil && !isBrokenPipe(helpErr) {
+		var helpErr error
+		if parsed.Setup {
+			helpErr = WriteSetupHelp(out)
+		} else {
+			helpErr = WriteHelp(out)
+		}
+		if helpErr != nil && !isBrokenPipe(helpErr) {
 			return exitFailure
 		}
 		return exitOK
@@ -196,6 +256,17 @@ func Execute(ctx context.Context, argv []string, out, errOut io.Writer) int {
 
 	outPalette := style.Resolve(parsed.Color, out)
 	errPalette := style.Resolve(parsed.Color, errOut)
+
+	if parsed.Setup {
+		if setupErr := setup.Run(in, out, config.UserConfigFile(), outPalette); setupErr != nil {
+			if errors.Is(setupErr, setup.ErrCancelled) {
+				return exitInterrupt
+			}
+			_, _ = fmt.Fprintf(errOut, "%s %s\n", errPalette.Error("error:"), setupErr)
+			return exitFailure
+		}
+		return exitOK
+	}
 
 	cfg, err := app.StandardConfig()
 	if err != nil {

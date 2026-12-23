@@ -11,7 +11,7 @@ import (
 	"net/url"
 
 	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/credentials"
+	"github.com/zunh-dev/album-covers/internal/config"
 	"github.com/zunh-dev/album-covers/internal/httpclient"
 )
 
@@ -60,7 +60,7 @@ func (e *NotFoundError) Error() string {
 
 // FetchAccessToken runs the OAuth 2.0 client-credentials grant (RFC 6749 §4.4)
 // and returns the bearer access token.
-func FetchAccessToken(ctx context.Context, client *httpclient.Client, tokenURL string, creds credentials.Credentials) (string, error) {
+func FetchAccessToken(ctx context.Context, client *httpclient.Client, tokenURL string, creds config.Credentials) (string, error) {
 	const op = "requesting an access token"
 
 	pair := creds.ClientID + ":" + creds.ClientSecret

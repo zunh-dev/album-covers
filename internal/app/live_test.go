@@ -1,8 +1,8 @@
 //go:build live
 
 // Checks against the real TIDAL and Spotify APIs. They need credentials
-// (environment, ./.env, or the user's credentials file) and network access,
-// so they only run when explicitly requested:
+// (environment variables or ~/.config/album-covers/config.toml) and network
+// access, so they only run when explicitly requested:
 //
 //	go test -tags=live -v ./internal/app -run TestLive
 //	go test -tags=live -v ./internal/app -run TestLiveTidal
@@ -10,7 +10,6 @@ package app_test
 
 import (
 	"bytes"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -21,8 +20,6 @@ import (
 
 func runLiveCovers(t *testing.T, target string) string {
 	t.Helper()
-	// Run from the repository root so ./.env is found just like `go run ./cmd/covers`.
-	t.Chdir(filepath.Join("..", ".."))
 	parsed, err := cli.Parse([]string{"--quiet", "--include", "all", "--country", "US", target})
 	if err != nil {
 		t.Fatalf("cli.Parse: %v", err)

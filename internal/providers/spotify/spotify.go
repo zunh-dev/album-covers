@@ -24,7 +24,7 @@ import (
 	"strings"
 
 	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/credentials"
+	"github.com/zunh-dev/album-covers/internal/config"
 	"github.com/zunh-dev/album-covers/internal/httpclient"
 	"github.com/zunh-dev/album-covers/internal/providers"
 )
@@ -45,7 +45,7 @@ func FetchCatalog(
 	ctx context.Context,
 	client *httpclient.Client,
 	endpoints providers.Endpoints,
-	creds credentials.Credentials,
+	creds config.Credentials,
 	query providers.Query,
 ) (catalog.Catalog, error) {
 	token, err := providers.FetchAccessToken(ctx, client, endpoints.TokenURL, creds)

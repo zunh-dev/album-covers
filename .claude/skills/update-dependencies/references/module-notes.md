@@ -14,9 +14,19 @@ When a module gets an update or major upgrade, compare its changelog against the
 - Zero transitive dependencies; BSD-3-Clause license.
 - Guarded by: `internal/cli/cli_test.go`, `cmd/covers/main_test.go`.
 
-### `golang.org/x/term` (`internal/style`)
+### `github.com/BurntSushi/toml` (`internal/config`)
+- `toml.Decode` + `meta.Undecoded()` to parse `config.toml` and reject unknown keys without
+  echoing values.
+- `toml.ParseError.Position.Line` to report syntax error line numbers without leaking secrets
+  (never call `ErrorWithPosition()` / `ErrorWithUsage()` on user credential files).
+- `toml.NewEncoder` to serialize `config.toml` cleanly in `SaveFile`.
+- Zero transitive dependencies; MIT license.
+- Guarded by: `internal/config/config_test.go`, `internal/setup/setup_test.go`, `cmd/covers/main_test.go`.
+
+### `golang.org/x/term` (`internal/style`, `internal/setup`)
 - `term.IsTerminal(int(fd))` for cross-platform TTY detection (macOS, Linux, Windows), driving
-  `--color=auto` and the stderr spinner in `internal/progress`.
+  `--color=auto`, the stderr spinner in `internal/progress`, and secret masking in `covers setup`.
+- `term.ReadPassword(fd)` for hidden secret entry in `covers setup`.
 - Pulls only `golang.org/x/sys` (BSD-3-Clause).
 - Check by hand after upgrades: run `script -q /dev/null go run ./cmd/covers <link>` to verify
   color styling and spinner drawing/clearing in a real PTY.

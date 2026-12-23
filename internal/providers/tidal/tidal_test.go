@@ -11,7 +11,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/credentials"
+	"github.com/zunh-dev/album-covers/internal/config"
 	"github.com/zunh-dev/album-covers/internal/httpclient"
 	"github.com/zunh-dev/album-covers/internal/providers"
 )
@@ -50,8 +50,8 @@ func mockEndpoints() providers.Endpoints {
 	}
 }
 
-func testCredentials() credentials.Credentials {
-	return credentials.Credentials{ClientID: "id", ClientSecret: "secret"}
+func testCredentials() config.Credentials {
+	return config.Credentials{ClientID: "id", ClientSecret: "secret"}
 }
 
 func newTestClient(handler http.Handler, observer httpclient.RetryObserver) *httpclient.Client {

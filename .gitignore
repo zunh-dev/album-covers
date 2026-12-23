@@ -4,10 +4,10 @@
 /dist/
 coverage.out
 
-# Local credentials (see .env.example)
+# Local credentials (never commit secrets)
+config.toml
 .env
 .env.*
-!.env.example
 
 # OS and editor noise
 .DS_Store
