@@ -92,20 +92,22 @@ which also serve as plain checklists:
 ## How it works
 
 ```text
-cmd/covers ──▶ cli ──▶ app ──▶ credentials ──▶ providers/{spotify,tidal} ──▶ albums.Select ──▶ output
-                        │        (env, .env,      (over httpclient,             (filter, dedupe,  (text or
-                        │         config file)     with retries)                 classify, sort)   JSON)
-                        └──▶ clipboard (--copy) / progress (spinner & retry notices)
+cmd/covers ──▶ cli ──▶ app ──▶ config ──▶ providers/{spotify,tidal} ──▶ albums.Select ──▶ output
+                │       │     (env,        (over httpclient,             (filter, dedupe,  (text or
+                │       │      config.toml) with retries)                 classify, sort)   JSON)
+                │       └──▶ clipboard (--copy) / progress (spinner & retry notices)
+                └──▶ setup (interactive `covers setup` writing config.toml with 0600 permissions)
 ```
 
 | Package                   | Responsibility                                                                               |
 | ------------------------- | -------------------------------------------------------------------------------------------- |
 | `cmd/covers`              | Thin binary entrypoint: signal-aware `context.Context` and `os.Exit` with `cli.Execute`.      |
-| `internal/cli`            | Flag parsing (`pflag`), usage validation (exit code 2), help/version text, broken-pipe check. |
-| `internal/app`            | `Run`: orchestrates one invocation from credentials to output or clipboard. `Config` injects everything that differs between production and tests. |
+| `internal/cli`            | Flag parsing (`pflag`), `setup` subcommand routing, usage validation (exit code 2), help/version text, broken-pipe check. |
+| `internal/setup`          | Interactive `covers setup` prompts (with masked TTY secret input) writing `config.toml` atomically with `0600` permissions. |
+| `internal/app`            | `Run`: orchestrates one invocation from config to output or clipboard. `Config` injects everything that differs between production and tests. |
 | `internal/link`           | Artist and TIDAL album link parsing and validation.                                          |
 | `internal/catalog`        | Service-neutral domain types (`Service`, `Artist`, `Release`, `Image`, `Formats`, `Include`). |
-| `internal/credentials`    | Layered credential and `COVERS_COUNTRY` lookup (env, `./.env`, per-user `credentials.env`) with a safe `.env` parser that never leaks secrets. |
+| `internal/config`         | Layered config and credential lookup (env → per-user `config.toml`), TOML load/save, and secret-safe formatting/errors. |
 | `internal/providers`      | Shared OAuth 2.0 client-credentials token flow and error mapping; `spotify` and `tidal` subpackages turn each API into `catalog.Catalog`. |
 | `internal/httpclient`     | Context-aware HTTP client with 429/5xx retries (`Retry-After` + exponential backoff), `encoding/json/v2` decoding, and readable error extraction. |
 | `internal/albums`         | Pure selection pipeline: best cover, live-album heuristic, deduplication (keeping best audio quality), audio badges, chronological sorting. |
@@ -141,7 +143,7 @@ API changes, record a fresh response, trim it, and keep the IDs consistent with 
   `strings.SplitSeq`, `slices`, `maps`, `new(expr)`).
 - Propagate `context.Context` through all network and subprocess calls.
 - Errors that reach the user have complete, friendly messages.
-- Never print or log credential values. `credentials.Credentials` redacts the secret in `String`,
-  `GoString`, and `LogValue`.
+- Never print or log credential values. `config.Credentials` and `config.ServiceConfig` redact the
+  secret in `String`, `GoString`, and `LogValue`, and TOML parse errors omit offending line text.
 - No network access in regular tests; use `httptest` handlers and `testdata/fixtures/`.
 - Keep `README.md` written for end users; put developer documentation here.

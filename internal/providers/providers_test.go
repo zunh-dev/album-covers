@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/credentials"
+	"github.com/zunh-dev/album-covers/internal/config"
 	"github.com/zunh-dev/album-covers/internal/httpclient"
 )
 
@@ -49,7 +49,7 @@ func TestTokenRequestUsesBasicAuthAndFormBody(t *testing.T) {
 	})}
 
 	client := httpclient.New(catalog.ServiceSpotify, httpclient.DefaultRetryPolicy(), nil, httpclient.WithTransport(rt))
-	creds := credentials.Credentials{ClientID: "id", ClientSecret: "secret"}
+	creds := config.Credentials{ClientID: "id", ClientSecret: "secret"}
 	token, err := FetchAccessToken(t.Context(), client, "https://mock.test/token", creds)
 	if err != nil {
 		t.Fatalf("FetchAccessToken: %v", err)
@@ -70,7 +70,7 @@ func TestRejectedCredentialsSayWhatToCheck(t *testing.T) {
 	})}
 
 	client := httpclient.New(catalog.ServiceSpotify, httpclient.DefaultRetryPolicy(), nil, httpclient.WithTransport(rt))
-	creds := credentials.Credentials{ClientID: "id", ClientSecret: "secret"}
+	creds := config.Credentials{ClientID: "id", ClientSecret: "secret"}
 	_, err := FetchAccessToken(t.Context(), client, "https://mock.test/token", creds)
 	want := "Spotify did not accept the client credentials: Invalid client\n" +
 		"Check SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET."

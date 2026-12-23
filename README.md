@@ -47,7 +47,7 @@ Paste a TIDAL album link and get just its cover.
 ## Quick start
 
 1. [Install](#install) `covers`: download it, or install it with Go.
-2. Save your TIDAL or Spotify credentials (see [Set up](#set-up-once)).
+2. Run `covers setup` to save your TIDAL or Spotify credentials (see [Set up](#set-up-once)).
 3. Run `covers https://tidal.com/artist/3974492`.
 
 ## Install
@@ -151,41 +151,48 @@ of minutes to create one, and you only need it for the service you use.
 
 ### Save them
 
-Put the credentials in a file named `credentials.env` in the config folder:
-
-| System          | File                                     |
-| --------------- | ---------------------------------------- |
-| macOS and Linux | `~/.config/album-covers/credentials.env` |
-| Windows         | `%APPDATA%\album-covers\credentials.env` |
-
-On macOS and Linux:
+The easiest way is the built-in interactive setup command:
 
 ```sh
-mkdir -p ~/.config/album-covers
-cat > ~/.config/album-covers/credentials.env <<'EOF'
-TIDAL_CLIENT_ID=paste-your-client-id-here
-TIDAL_CLIENT_SECRET=paste-your-client-secret-here
-EOF
-chmod 600 ~/.config/album-covers/credentials.env   # readable only by you
+covers setup
 ```
 
-For Spotify, add `SPOTIFY_CLIENT_ID=…` and `SPOTIFY_CLIENT_SECRET=…` lines the same way.
+It prompts for your catalog country and TIDAL/Spotify credentials (hiding secrets as you type),
+preserves any values you already saved when you press Enter, and writes `config.toml` with
+`0600` permissions (readable only by you):
+
+| System          | File                                  |
+| --------------- | ------------------------------------- |
+| macOS and Linux | `~/.config/album-covers/config.toml`  |
+| Windows         | `%APPDATA%\album-covers\config.toml`  |
+
+You can also create or edit `config.toml` by hand:
+
+```toml
+country = "FI"
+
+[tidal]
+client_id = "paste-your-client-id-here"
+client_secret = "paste-your-client-secret-here"
+
+[spotify]
+client_id = "paste-your-client-id-here"
+client_secret = "paste-your-client-secret-here"
+```
+
+On macOS and Linux, restrict its permissions with `chmod 600 ~/.config/album-covers/config.toml`.
 
 > [!TIP]
-> You can also use environment variables, or a `.env` file in the folder you run `covers` from.
-> When a value is set in more than one place, environment variables win over `.env`, and `.env`
-> wins over the config file.
+> Environment variables (`TIDAL_CLIENT_ID`, `TIDAL_CLIENT_SECRET`, `SPOTIFY_CLIENT_ID`,
+> `SPOTIFY_CLIENT_SECRET`, `COVERS_COUNTRY`) are also supported and take priority over
+> `config.toml`.
 
 ### Choose your country
 
 Each country has its own catalog, and the same album often has a different link in each one.
 `covers` uses the US catalog unless you tell it otherwise, so outside the US some album links may
-open on TIDAL with "not available in your region". To use your own country's catalog every time,
-add `COVERS_COUNTRY` with your two-letter country code to the same file. For Finland:
-
-```sh
-echo 'COVERS_COUNTRY=FI' >> ~/.config/album-covers/credentials.env
-```
+open on TIDAL with "not available in your region". Set `country` during `covers setup`, add
+`country = "FI"` to `config.toml`, or set the `COVERS_COUNTRY` environment variable.
 
 `--country` still picks another catalog for a single run.
 
@@ -196,10 +203,12 @@ region's release. `covers` leaves them out, so an album without a playable copy 
 
 ```sh
 covers [OPTIONS] <LINK>
+covers setup
 ```
 
 | To…                            | Run                                                             |
 | ------------------------------ | --------------------------------------------------------------- |
+| configure credentials/country  | `covers setup`                                                  |
 | list the albums                | `covers https://tidal.com/artist/3974492`                       |
 | get one album's cover (TIDAL)  | `covers https://tidal.com/album/6674220/u`                      |
 | also list EPs and singles      | `covers --include eps,singles https://tidal.com/artist/3974492` |
@@ -211,10 +220,10 @@ covers [OPTIONS] <LINK>
 
 ### Options
 
-| Option                  | What it does                                                                                                                                              |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-i, --include <TYPES>` | Also list `eps`, `singles`, `compilations` (Spotify only), or `all`. Separate several with commas. Artist links only.                                     |
-| `-c, --country <CODE>`  | Use another country's catalog, as a two-letter code like `FI` or `DE`. Default: `COVERS_COUNTRY` (see [Choose your country](#choose-your-country)), or else `US`. |
+| Option                  | What it does                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `-i, --include <TYPES>` | Also list `eps`, `singles`, `compilations` (Spotify only), or `all`. Separate several with commas. Artist links only.                                        |
+| `-c, --country <CODE>`  | Use another country's catalog, as a two-letter code like `FI` or `DE`. Default: `config.toml` / `COVERS_COUNTRY` (see [Choose your country](#choose-your-country)), or else `US`. |
 | `-f, --format <FORMAT>` | `text` (default) or `json`.                                                                                                                               |
 | `--json`                | Print JSON instead of text (same as `--format json`).                                                                                                     |
 | `--copy`                | Copy the output to the clipboard instead of printing it, and say what was copied (see [Recipes](#recipes)).                                               |
@@ -414,10 +423,10 @@ when you run `covers` several times in a row. It waits and carries on by itself.
 
 <br>
 
-The link came from another country's catalog: by default, the US one. Set `COVERS_COUNTRY` to your
-country (see [Choose your country](#choose-your-country)), or run `covers` again with `--country`
-and your country code. For an album link, look the album up through the artist's link instead:
-the album may have a different link in your country.
+The link came from another country's catalog: by default, the US one. Set `country` via
+`covers setup` or `config.toml` (see [Choose your country](#choose-your-country)), or run
+`covers` again with `--country` and your country code. For an album link, look the album up
+through the artist's link instead: the album may have a different link in your country.
 
 </details>
 

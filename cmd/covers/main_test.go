@@ -1,5 +1,5 @@
 // End-to-end tests of the real compiled covers binary: arguments, exit codes,
-// and user-facing messages. Nothing here touches the network.
+// interactive setup, and user-facing messages. Nothing here touches the network.
 package main_test
 
 import (
@@ -42,7 +42,14 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-func runBinary(t *testing.T, home string, args ...string) (stdout, stderr string, code int) {
+func configPathFor(home string) string {
+	if runtime.GOOS == "windows" {
+		return filepath.Join(home, "AppData", "album-covers", "config.toml")
+	}
+	return filepath.Join(home, ".config", "album-covers", "config.toml")
+}
+
+func runBinary(t *testing.T, home, stdin string, args ...string) (stdout, stderr string, code int) {
 	t.Helper()
 	cmd := exec.CommandContext(t.Context(), testBinary, args...)
 	cmd.Dir = home
@@ -52,6 +59,9 @@ func runBinary(t *testing.T, home string, args ...string) (stdout, stderr string
 		"XDG_CONFIG_HOME=" + filepath.Join(home, ".config"),
 		"USERPROFILE=" + home,
 		"APPDATA=" + filepath.Join(home, "AppData"),
+	}
+	if stdin != "" {
+		cmd.Stdin = strings.NewReader(stdin)
 	}
 	var outBuf, errBuf bytes.Buffer
 	cmd.Stdout = &outBuf
@@ -68,16 +78,18 @@ func runBinary(t *testing.T, home string, args ...string) (stdout, stderr string
 	return outBuf.String(), errBuf.String(), code
 }
 
-func TestHelpShowsUsageExamplesAndCredentials(t *testing.T) {
+func TestHelpShowsUsageSetupExamplesAndCredentials(t *testing.T) {
 	t.Parallel()
 
-	stdout, stderr, code := runBinary(t, t.TempDir(), "--help")
+	stdout, stderr, code := runBinary(t, t.TempDir(), "", "--help")
 	if code != 0 || stderr != "" {
 		t.Fatalf("code=%d stderr=%q", code, stderr)
 	}
 	for _, want := range []string{
 		"Usage: covers [OPTIONS] <LINK>",
+		"covers setup",
 		"Examples:",
+		"config.toml",
 		"TIDAL_CLIENT_ID",
 		"COVERS_COUNTRY",
 	} {
@@ -90,7 +102,7 @@ func TestHelpShowsUsageExamplesAndCredentials(t *testing.T) {
 func TestVersion(t *testing.T) {
 	t.Parallel()
 
-	stdout, stderr, code := runBinary(t, t.TempDir(), "--version")
+	stdout, stderr, code := runBinary(t, t.TempDir(), "", "--version")
 	if code != 0 || stderr != "" || stdout != "covers 0.5.0-test\n" {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
@@ -99,7 +111,7 @@ func TestVersion(t *testing.T) {
 func TestMissingLinkIsUsageError(t *testing.T) {
 	t.Parallel()
 
-	_, stderr, code := runBinary(t, t.TempDir())
+	_, stderr, code := runBinary(t, t.TempDir(), "")
 	if code != 2 || !strings.Contains(stderr, "the following required arguments were not provided") {
 		t.Fatalf("code=%d stderr=%q", code, stderr)
 	}
@@ -108,12 +120,12 @@ func TestMissingLinkIsUsageError(t *testing.T) {
 func TestLinksToOtherPagesAreUsageErrors(t *testing.T) {
 	t.Parallel()
 
-	_, stderr, code := runBinary(t, t.TempDir(), "https://tidal.com/browse/track/77646169")
+	_, stderr, code := runBinary(t, t.TempDir(), "", "https://tidal.com/browse/track/77646169")
 	if code != 2 || !strings.Contains(stderr, "this link does not point to an artist or an album") {
 		t.Fatalf("track link: code=%d stderr=%q", code, stderr)
 	}
 
-	_, stderr, code = runBinary(t, t.TempDir(), "https://open.spotify.com/album/5xlOpJPst87BgM2kNLXCTC")
+	_, stderr, code = runBinary(t, t.TempDir(), "", "https://open.spotify.com/album/5xlOpJPst87BgM2kNLXCTC")
 	if code != 2 || !strings.Contains(stderr, "album links work for TIDAL only") {
 		t.Fatalf("spotify album: code=%d stderr=%q", code, stderr)
 	}
@@ -122,25 +134,26 @@ func TestLinksToOtherPagesAreUsageErrors(t *testing.T) {
 func TestBadOptionValuesAreUsageErrors(t *testing.T) {
 	t.Parallel()
 
-	_, stderr, code := runBinary(t, t.TempDir(), "--country", "USA", "https://tidal.com/artist/1")
+	_, stderr, code := runBinary(t, t.TempDir(), "", "--country", "USA", "https://tidal.com/artist/1")
 	if code != 2 || !strings.Contains(stderr, "expected two letters, like US or DE") {
 		t.Fatalf("bad country: code=%d stderr=%q", code, stderr)
 	}
 
-	_, stderr, code = runBinary(t, t.TempDir(), "--include", "remixes", "https://tidal.com/artist/1")
+	_, stderr, code = runBinary(t, t.TempDir(), "", "--include", "remixes", "https://tidal.com/artist/1")
 	if code != 2 || !strings.Contains(stderr, "possible values: eps, singles, compilations, all") {
 		t.Fatalf("bad include: code=%d stderr=%q", code, stderr)
 	}
 }
 
-func TestMissingCredentialsSayWhatToSetAndWhere(t *testing.T) {
+func TestMissingCredentialsSaySetupAndConfigToml(t *testing.T) {
 	t.Parallel()
 
-	stdout, stderr, code := runBinary(t, t.TempDir(), "https://tidal.com/artist/3974492/u")
+	stdout, stderr, code := runBinary(t, t.TempDir(), "", "https://tidal.com/artist/3974492/u")
 	if code != 1 || stdout != "" ||
 		!strings.HasPrefix(stderr, "error: missing TIDAL credentials: TIDAL_CLIENT_ID, TIDAL_CLIENT_SECRET") ||
+		!strings.Contains(stderr, "covers setup") ||
 		!strings.Contains(stderr, "https://developer.tidal.com/dashboard") ||
-		!strings.Contains(stderr, "credentials.env") {
+		!strings.Contains(stderr, "config.toml") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 }
@@ -148,36 +161,77 @@ func TestMissingCredentialsSayWhatToSetAndWhere(t *testing.T) {
 func TestAlbumLinksNeedTidalCredentials(t *testing.T) {
 	t.Parallel()
 
-	stdout, stderr, code := runBinary(t, t.TempDir(), "https://tidal.com/album/300489840/u")
+	stdout, stderr, code := runBinary(t, t.TempDir(), "", "https://tidal.com/album/300489840/u")
 	if code != 1 || stdout != "" || !strings.HasPrefix(stderr, "error: missing TIDAL credentials") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 }
 
-func TestBadCoversCountryIsReported(t *testing.T) {
+func TestBadCountryInConfigTomlIsReported(t *testing.T) {
 	t.Parallel()
 
 	home := t.TempDir()
-	if err := os.WriteFile(filepath.Join(home, ".env"), []byte("COVERS_COUNTRY=Finland\n"), 0o600); err != nil {
+	cfgPath := configPathFor(home)
+	if err := os.MkdirAll(filepath.Dir(cfgPath), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	stdout, stderr, code := runBinary(t, home, "https://tidal.com/artist/1")
+	if err := os.WriteFile(cfgPath, []byte("country = \"Finland\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	stdout, stderr, code := runBinary(t, home, "", "https://tidal.com/artist/1")
 	if code != 1 || stdout != "" ||
-		!strings.HasPrefix(stderr, `error: COVERS_COUNTRY must be a two-letter country code like FI or US, not "Finland"`) ||
-		!strings.Contains(stderr, "credentials.env") {
+		!strings.Contains(stderr, "must be a two-letter country code like FI or US, not \"Finland\"") ||
+		!strings.Contains(stderr, "config.toml") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 }
 
-func TestMalformedCredentialsFileIsReported(t *testing.T) {
+func TestMalformedConfigTomlIsReportedWithoutSecrets(t *testing.T) {
 	t.Parallel()
 
 	home := t.TempDir()
-	if err := os.WriteFile(filepath.Join(home, ".env"), []byte("TIDAL_CLIENT_ID=abc\nnot a variable\n"), 0o600); err != nil {
+	cfgPath := configPathFor(home)
+	if err := os.MkdirAll(filepath.Dir(cfgPath), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	_, stderr, code := runBinary(t, home, "https://tidal.com/artist/1")
-	if code != 1 || !strings.Contains(stderr, ".env: line 2 is not in KEY=value form") {
+	if err := os.WriteFile(cfgPath, []byte("[tidal]\nclient_secret = hunter2\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	_, stderr, code := runBinary(t, home, "", "https://tidal.com/artist/1")
+	if code != 1 || !strings.Contains(stderr, "config.toml: invalid TOML on line 2") || strings.Contains(stderr, "hunter2") {
 		t.Fatalf("code=%d stderr=%q", code, stderr)
+	}
+}
+
+func TestSetupCommandWritesConfigToml(t *testing.T) {
+	t.Parallel()
+
+	home := t.TempDir()
+	stdout, stderr, code := runBinary(t, home, "FI\nmy-id\nmy-secret\n\n\n", "setup")
+	if code != 0 || stderr != "" || !strings.Contains(stdout, "Saved ") {
+		t.Fatalf("setup failed: code=%d stdout=%q stderr=%q", code, stdout, stderr)
+	}
+
+	cfgPath := configPathFor(home)
+	data, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatalf("config.toml not created at %s: %v", cfgPath, err)
+	}
+	text := string(data)
+	for _, want := range []string{`country = "FI"`, `[tidal]`, `client_id = "my-id"`, `client_secret = "my-secret"`} {
+		if !strings.Contains(text, want) {
+			t.Errorf("config.toml missing %q:\n%s", want, text)
+		}
+	}
+}
+
+func TestSetupHelp(t *testing.T) {
+	t.Parallel()
+
+	stdout, stderr, code := runBinary(t, t.TempDir(), "", "setup", "--help")
+	if code != 0 || stderr != "" || !strings.Contains(stdout, "Usage: covers setup [OPTIONS]") {
+		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 }

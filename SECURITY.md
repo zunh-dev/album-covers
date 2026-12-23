@@ -17,7 +17,7 @@ Only the latest release, or the `main` branch, gets fixes.
 
 ## Your credentials
 
-`covers` reads TIDAL and Spotify client credentials from the environment, `.env`, or the
-per-user `credentials.env` file. It sends them only to the services' own token endpoints,
-and never prints them. If you think a credential was exposed, revoke or rotate it in the
-service's developer dashboard.
+`covers` reads TIDAL and Spotify client credentials from environment variables or the per-user
+`config.toml` file (written with `0600` permissions by `covers setup`). It sends them only to the
+services' own token endpoints, and never prints them. If you think a credential was exposed,
+revoke or rotate it in the service's developer dashboard.

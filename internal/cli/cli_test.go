@@ -143,3 +143,26 @@ func TestHelpAndVersionFlags(t *testing.T) {
 		t.Fatalf("version parse = (%+v, %v)", p, err)
 	}
 }
+
+func TestSetupSubcommand(t *testing.T) {
+	t.Parallel()
+
+	p, err := Parse([]string{"setup"})
+	if err != nil || !p.Setup || p.ShowHelp || p.Color != style.ColorAuto {
+		t.Fatalf("setup parse = (%+v, %v)", p, err)
+	}
+	p, err = Parse([]string{"setup", "--color", "never"})
+	if err != nil || !p.Setup || p.Color != style.ColorNever {
+		t.Fatalf("setup --color parse = (%+v, %v)", p, err)
+	}
+	p, err = Parse([]string{"setup", "--help"})
+	if err != nil || !p.Setup || !p.ShowHelp {
+		t.Fatalf("setup --help parse = (%+v, %v)", p, err)
+	}
+	if _, err = Parse([]string{"setup", "extra"}); err == nil {
+		t.Fatal("expected error for extra setup argument")
+	}
+	if _, err = Parse([]string{"setup", "--json"}); err == nil {
+		t.Fatal("expected error for unknown setup flag")
+	}
+}

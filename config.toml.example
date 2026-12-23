@@ -1,0 +1,18 @@
+# Configuration for `covers`. Run `covers setup` to create this interactively,
+# or copy this file to:
+#   ~/.config/album-covers/config.toml     (macOS and Linux)
+#   %APPDATA%\album-covers\config.toml     (Windows)
+# and run `chmod 600 ~/.config/album-covers/config.toml` on macOS/Linux.
+
+# Default catalog country (two-letter ISO code, e.g. "US", "FI", "DE").
+# country = "US"
+
+# TIDAL: https://developer.tidal.com/dashboard
+[tidal]
+client_id = ""
+client_secret = ""
+
+# Spotify: https://developer.spotify.com/dashboard
+[spotify]
+client_id = ""
+client_secret = ""
