@@ -5,7 +5,7 @@
 ## Reporting a vulnerability
 
 Please report vulnerabilities privately through GitHub:
-[**Report a vulnerability**](https://github.com/zunhdev/album-covers/security/advisories/new)
+[**Report a vulnerability**](https://github.com/zunh-dev/album-covers/security/advisories/new)
 (the *Security* tab, then *Report a vulnerability*). Please don't open a public issue.
 
 Include what you found, how to reproduce it, and which version (`covers --version`) is affected.
