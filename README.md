@@ -7,10 +7,10 @@
 Paste a TIDAL or Spotify artist link and get a clean, chronological discography in your terminal.
 Paste a TIDAL album link and get just its cover.
 
-[![Latest release](https://img.shields.io/github/v/release/zunhdev/album-covers?sort=semver)](https://github.com/zunhdev/album-covers/releases/latest)
-[![CI](https://github.com/zunhdev/album-covers/actions/workflows/ci.yml/badge.svg)](https://github.com/zunhdev/album-covers/actions/workflows/ci.yml)
-[![Dependencies](https://deps.rs/repo/github/zunhdev/album-covers/status.svg)](https://deps.rs/repo/github/zunhdev/album-covers)
-[![Rust](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fzunhdev%2Falbum-covers%2Fmain%2FCargo.toml&query=%24.package%5B%27rust-version%27%5D&label=rust&prefix=%E2%89%A5%20&logo=rust&color=orange)](https://www.rust-lang.org)
+[![Latest release](https://img.shields.io/github/v/release/zunh-dev/album-covers?sort=semver)](https://github.com/zunh-dev/album-covers/releases/latest)
+[![CI](https://github.com/zunh-dev/album-covers/actions/workflows/ci.yml/badge.svg)](https://github.com/zunh-dev/album-covers/actions/workflows/ci.yml)
+[![Dependencies](https://deps.rs/repo/github/zunh-dev/album-covers/status.svg)](https://deps.rs/repo/github/zunh-dev/album-covers)
+[![Rust](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fzunh-dev%2Falbum-covers%2Fmain%2FCargo.toml&query=%24.package%5B%27rust-version%27%5D&label=rust&prefix=%E2%89%A5%20&logo=rust&color=orange)](https://www.rust-lang.org)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 <br>
 [![TIDAL](https://img.shields.io/badge/TIDAL-supported-000000?logo=tidal&logoColor=white)](#get-tidal-credentials)
@@ -55,7 +55,7 @@ Paste a TIDAL album link and get just its cover.
 
 ### Download a prebuilt binary
 
-No Rust needed. Every [release](https://github.com/zunhdev/album-covers/releases/latest) has
+No Rust needed. Every [release](https://github.com/zunh-dev/album-covers/releases/latest) has
 ready-to-run binaries:
 
 | System                                | File                                             |
@@ -78,7 +78,7 @@ case "$(uname -sm)" in
 esac
 if [ -n "$target" ]; then
   mkdir -p ~/.local/bin
-  curl -sSfL "https://github.com/zunhdev/album-covers/releases/latest/download/album-covers-$target.tar.gz" |
+  curl -sSfL "https://github.com/zunh-dev/album-covers/releases/latest/download/album-covers-$target.tar.gz" |
     tar -xzf - -C ~/.local/bin covers
 else
   echo "There's no prebuilt covers for $(uname -sm). Build it with Cargo instead (see below)." >&2
@@ -105,8 +105,8 @@ that proves it was built by this repository's release workflow from a version ta
 [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify album-covers-aarch64-apple-darwin.tar.gz --repo zunhdev/album-covers \
-  --cert-identity-regex '^https://github\.com/zunhdev/album-covers/\.github/workflows/release\.yml@refs/tags/v'
+gh attestation verify album-covers-aarch64-apple-darwin.tar.gz --repo zunh-dev/album-covers \
+  --cert-identity-regex '^https://github\.com/zunh-dev/album-covers/\.github/workflows/release\.yml@refs/tags/v'
 ```
 
 `--cert-identity-regex` makes sure the attestation comes from the release workflow run for a
@@ -119,7 +119,7 @@ gh attestation verify album-covers-aarch64-apple-darwin.tar.gz --repo zunhdev/al
 If you have [Rust](https://rustup.rs):
 
 ```sh
-cargo install --locked --git https://github.com/zunhdev/album-covers
+cargo install --locked --git https://github.com/zunh-dev/album-covers
 ```
 
 This builds `covers` and puts it in `~/.cargo/bin`. Run the same command again to update.
