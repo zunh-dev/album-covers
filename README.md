@@ -9,8 +9,7 @@ Paste a TIDAL album link and get just its cover.
 
 [![Latest release](https://img.shields.io/github/v/release/zunh-dev/album-covers?sort=semver)](https://github.com/zunh-dev/album-covers/releases/latest)
 [![CI](https://github.com/zunh-dev/album-covers/actions/workflows/ci.yml/badge.svg)](https://github.com/zunh-dev/album-covers/actions/workflows/ci.yml)
-[![Dependencies](https://deps.rs/repo/github/zunh-dev/album-covers/status.svg)](https://deps.rs/repo/github/zunh-dev/album-covers)
-[![Rust](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fzunh-dev%2Falbum-covers%2Fmain%2FCargo.toml&query=%24.package%5B%27rust-version%27%5D&label=rust&prefix=%E2%89%A5%20&logo=rust&color=orange)](https://www.rust-lang.org)
+[![Go](https://img.shields.io/github/go-mod/go-version/zunh-dev/album-covers?logo=go&logoColor=white)](https://go.dev)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 <br>
 [![TIDAL](https://img.shields.io/badge/TIDAL-supported-000000?logo=tidal&logoColor=white)](#get-tidal-credentials)
@@ -42,12 +41,12 @@ Paste a TIDAL album link and get just its cover.
   anything else.
 - **Ready to paste.** `--copy` puts the list on the clipboard instead of printing it, and tells
   you what it copied.
-- **Fast and friendly.** A single small binary with no runtime, clear error messages, and patient
-  handling of rate limits.
+- **Fast and friendly.** A single small static binary with no runtime, clear error messages, and
+  patient handling of rate limits.
 
 ## Quick start
 
-1. [Install](#install) `covers`: download it, or build it with Cargo.
+1. [Install](#install) `covers`: download it, or install it with Go.
 2. Save your TIDAL or Spotify credentials (see [Set up](#set-up-once)).
 3. Run `covers https://tidal.com/artist/3974492`.
 
@@ -55,25 +54,26 @@ Paste a TIDAL album link and get just its cover.
 
 ### Download a prebuilt binary
 
-No Rust needed. Every [release](https://github.com/zunh-dev/album-covers/releases/latest) has
-ready-to-run binaries:
+No Go installation needed. Every [release](https://github.com/zunh-dev/album-covers/releases/latest)
+has ready-to-run binaries:
 
-| System                                | File                                             |
-| ------------------------------------- | ------------------------------------------------ |
-| macOS, Apple silicon                  | `album-covers-aarch64-apple-darwin.tar.gz`       |
-| macOS, Intel                          | `album-covers-x86_64-apple-darwin.tar.gz`        |
-| Linux, x86-64 (any distribution)      | `album-covers-x86_64-unknown-linux-musl.tar.gz`  |
-| Linux, ARM64 (any distribution)       | `album-covers-aarch64-unknown-linux-musl.tar.gz` |
-| Windows, x64 (also Windows 11 on ARM) | `album-covers-x86_64-pc-windows-msvc.zip`        |
+| System                           | File                                   |
+| -------------------------------- | -------------------------------------- |
+| macOS, Apple silicon             | `album-covers-darwin-arm64.tar.gz`     |
+| macOS, Intel                     | `album-covers-darwin-amd64.tar.gz`     |
+| Linux, x86-64 (any distribution) | `album-covers-linux-amd64.tar.gz`      |
+| Linux, ARM64 (any distribution)  | `album-covers-linux-arm64.tar.gz`      |
+| Windows, x64                     | `album-covers-windows-amd64.zip`       |
+| Windows, ARM64                   | `album-covers-windows-arm64.zip`       |
 
 On macOS and Linux, this installs or updates `covers` in `~/.local/bin`:
 
 ```sh
 case "$(uname -sm)" in
-  "Darwin arm64")  target=aarch64-apple-darwin ;;
-  "Darwin x86_64") target=x86_64-apple-darwin ;;
-  "Linux x86_64")  target=x86_64-unknown-linux-musl ;;
-  "Linux aarch64") target=aarch64-unknown-linux-musl ;;
+  "Darwin arm64")  target=darwin-arm64 ;;
+  "Darwin x86_64") target=darwin-amd64 ;;
+  "Linux x86_64")  target=linux-amd64 ;;
+  "Linux aarch64") target=linux-arm64 ;;
   *)               target= ;;
 esac
 if [ -n "$target" ]; then
@@ -81,7 +81,7 @@ if [ -n "$target" ]; then
   curl -sSfL "https://github.com/zunh-dev/album-covers/releases/latest/download/album-covers-$target.tar.gz" |
     tar -xzf - -C ~/.local/bin covers
 else
-  echo "There's no prebuilt covers for $(uname -sm). Build it with Cargo instead (see below)." >&2
+  echo "There's no prebuilt covers for $(uname -sm). Install it with Go instead (see below)." >&2
 fi
 ```
 
@@ -105,7 +105,7 @@ that proves it was built by this repository's release workflow from a version ta
 [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify album-covers-aarch64-apple-darwin.tar.gz --repo zunh-dev/album-covers \
+gh attestation verify album-covers-darwin-arm64.tar.gz --repo zunh-dev/album-covers \
   --cert-identity-regex '^https://github\.com/zunh-dev/album-covers/\.github/workflows/release\.yml@refs/tags/v'
 ```
 
@@ -114,15 +114,16 @@ gh attestation verify album-covers-aarch64-apple-darwin.tar.gz --repo zunh-dev/a
 
 </details>
 
-### Build with Cargo
+### Install with Go
 
-If you have [Rust](https://rustup.rs):
+If you have [Go](https://go.dev/dl/) 1.27 or newer:
 
 ```sh
-cargo install --locked --git https://github.com/zunh-dev/album-covers
+go install github.com/zunh-dev/album-covers/cmd/covers@latest
 ```
 
-This builds `covers` and puts it in `~/.cargo/bin`. Run the same command again to update.
+This builds `covers` and puts it in your Go bin directory (`go env GOPATH`/bin, or `GOBIN`).
+Run the same command again to update.
 
 ## Set up (once)
 
@@ -152,10 +153,10 @@ of minutes to create one, and you only need it for the service you use.
 
 Put the credentials in a file named `credentials.env` in the config folder:
 
-| System          | File                                             |
-| --------------- | ------------------------------------------------ |
-| macOS and Linux | `~/.config/album-covers/credentials.env`         |
-| Windows         | `%APPDATA%\album-covers\credentials.env`         |
+| System          | File                                     |
+| --------------- | ---------------------------------------- |
+| macOS and Linux | `~/.config/album-covers/credentials.env` |
+| Windows         | `%APPDATA%\album-covers\credentials.env` |
 
 On macOS and Linux:
 
@@ -197,29 +198,30 @@ region's release. `covers` leaves them out, so an album without a playable copy 
 covers [OPTIONS] <LINK>
 ```
 
-| To…                             | Run                                                              |
-| ------------------------------- | ---------------------------------------------------------------- |
-| list the albums                 | `covers https://tidal.com/artist/3974492`                        |
-| get one album's cover (TIDAL)   | `covers https://tidal.com/album/6674220/u`                       |
-| also list EPs and singles       | `covers --include eps,singles https://tidal.com/artist/3974492`  |
-| list everything                 | `covers --include all https://tidal.com/artist/3974492`          |
-| use another country's catalog   | `covers --country DE https://tidal.com/artist/3974492`           |
-| save the list to a file         | `covers https://tidal.com/artist/3974492 > albums.txt`           |
-| get JSON for a script           | `covers --json https://tidal.com/artist/3974492`                 |
-| copy the JSON to the clipboard  | `covers --json --copy https://tidal.com/artist/3974492`          |
+| To…                            | Run                                                             |
+| ------------------------------ | --------------------------------------------------------------- |
+| list the albums                | `covers https://tidal.com/artist/3974492`                       |
+| get one album's cover (TIDAL)  | `covers https://tidal.com/album/6674220/u`                      |
+| also list EPs and singles      | `covers --include eps,singles https://tidal.com/artist/3974492` |
+| list everything                | `covers --include all https://tidal.com/artist/3974492`         |
+| use another country's catalog  | `covers --country DE https://tidal.com/artist/3974492`          |
+| save the list to a file        | `covers https://tidal.com/artist/3974492 > albums.txt`          |
+| get JSON for a script          | `covers --json https://tidal.com/artist/3974492`                |
+| copy the JSON to the clipboard | `covers --json --copy https://tidal.com/artist/3974492`         |
 
 ### Options
 
-| Option                  | What it does                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------- |
-| `-i, --include <TYPES>` | Also list `eps`, `singles`, `compilations` (Spotify only), or `all`. Separate several with commas. Artist links only. |
+| Option                  | What it does                                                                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-i, --include <TYPES>` | Also list `eps`, `singles`, `compilations` (Spotify only), or `all`. Separate several with commas. Artist links only.                                     |
 | `-c, --country <CODE>`  | Use another country's catalog, as a two-letter code like `FI` or `DE`. Default: `COVERS_COUNTRY` (see [Choose your country](#choose-your-country)), or else `US`. |
-| `--json`                | Print JSON instead of text (same as `--format json`).                            |
-| `--copy`                | Copy the output to the clipboard instead of printing it, and say what was copied (see [Recipes](#recipes)). |
-| `-q, --quiet`           | Print only the albums or the cover: no progress or summary.                      |
-| `--color <WHEN>`        | `auto` (default), `always` or `never`. `NO_COLOR` is honored too.                |
-| `-h, --help`            | Show help.                                                                       |
-| `-V, --version`         | Show the version.                                                                |
+| `-f, --format <FORMAT>` | `text` (default) or `json`.                                                                                                                               |
+| `--json`                | Print JSON instead of text (same as `--format json`).                                                                                                     |
+| `--copy`                | Copy the output to the clipboard instead of printing it, and say what was copied (see [Recipes](#recipes)).                                               |
+| `-q, --quiet`           | Print only the albums or the cover: no progress or summary.                                                                                               |
+| `--color <WHEN>`        | `auto` (default), `always` or `never`. `NO_COLOR` is honored too.                                                                                         |
+| `-h, --help`            | Show help.                                                                                                                                                |
+| `-V, --version`         | Show the version.                                                                                                                                         |
 
 ### Links
 
@@ -253,11 +255,11 @@ It uses the system's clipboard tool: `pbcopy` on macOS, `clip` on Windows, and o
 `wl-copy` (Wayland), `xclip` or `xsel`. Without `--copy`, pipe the output into that tool
 yourself. Only the list goes through the pipe; progress and messages stay in the terminal.
 
-| System          | Run                                                                       |
-| --------------- | ------------------------------------------------------------------------- |
-| macOS           | `covers --json https://tidal.com/artist/3974492 \| pbcopy`                  |
-| Windows         | `covers --json https://tidal.com/artist/3974492 \| clip`                    |
-| Linux (Wayland) | `covers --json https://tidal.com/artist/3974492 \| wl-copy`                 |
+| System          | Run                                                                          |
+| --------------- | ---------------------------------------------------------------------------- |
+| macOS           | `covers --json https://tidal.com/artist/3974492 \| pbcopy`                   |
+| Windows         | `covers --json https://tidal.com/artist/3974492 \| clip`                     |
+| Linux (Wayland) | `covers --json https://tidal.com/artist/3974492 \| wl-copy`                  |
 | Linux (X11)     | `covers --json https://tidal.com/artist/3974492 \| xclip -selection clipboard` |
 
 **Download every cover** as `YEAR - Title.jpg`, with [jq](https://jqlang.org) and curl:
@@ -295,8 +297,9 @@ covers --json https://tidal.com/artist/3974492 | jq -r '.albums[] | select(.cate
 ## Output
 
 In text mode, a one-line summary goes to stderr and the albums to stdout, so
-`covers … > albums.txt` saves just the list. For an album link, the only output is the cover link. Albums are grouped (studio albums, live albums, EPs,
-singles, compilations) and sorted by release date.
+`covers … > albums.txt` saves just the list. For an album link, the only output is the cover link.
+Albums are grouped (studio albums, live albums, EPs, singles, compilations) and sorted by release
+date.
 
 With `--copy`, what would be printed goes to the clipboard instead, without colors, and one line
 on stderr says what was copied. When nothing is found, the clipboard keeps what it had.
@@ -358,11 +361,11 @@ For an album link, `album` holds one album in the same form, instead of `artist`
 
 <br>
 
-| Code | Meaning                                                   |
-| ---- | --------------------------------------------------------- |
-| `0`  | Success, including "nothing found"                        |
+| Code | Meaning                                                             |
+| ---- | ------------------------------------------------------------------- |
+| `0`  | Success, including "nothing found"                                  |
 | `1`  | Something went wrong (credentials, network, service error, clipboard) |
-| `2`  | The command line or the link is wrong                     |
+| `2`  | The command line or the link is wrong                               |
 
 </details>
 

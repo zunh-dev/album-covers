@@ -2,133 +2,146 @@
 
 ## Setup
 
-Install Rust with [rustup](https://rustup.rs). The toolchain version is pinned
-in `rust-toolchain.toml`; rustup installs it automatically the first time you
-run `cargo` in this folder. The oldest Rust that can build `covers` is the
-`rust-version` in `Cargo.toml`, and CI checks it.
+Install [Go](https://go.dev/dl/) (the minimum Go version and pinned patch toolchain are declared
+in `go.mod`).
 
-For the dependency checks, install [cargo-deny](https://github.com/EmbarkStudios/cargo-deny):
-`cargo install --locked cargo-deny`.
+For linting, vulnerability scanning, and license checks, install:
+
+```sh
+go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+go install golang.org/x/vuln/cmd/govulncheck@latest
+go install github.com/google/go-licenses/v2@v2.0.1
+```
 
 ## Everyday commands
 
 ```sh
-cargo run -- https://tidal.com/artist/3974492    # run from source
-cargo test                                       # all offline tests
-cargo clippy --all-targets                       # lints (pedantic; CI denies warnings)
-cargo fmt                                        # format
-cargo deny check                                 # vulnerabilities, licenses, sources
-cargo test --test live -- --ignored              # against the real APIs (needs credentials)
+go run ./cmd/covers https://tidal.com/artist/3974492    # run from source
+go test -race ./...                                     # all offline tests
+golangci-lint run                                       # lints + static analysis + gosec + modernize
+golangci-lint fmt                                       # format (gofmt -s + goimports)
+govulncheck ./...                                       # call-graph vulnerability scan
+go-licenses check ./cmd/covers --disallowed_types=forbidden,restricted,reciprocal,unknown
+go test -tags=live -v ./internal/app -run TestLive      # against the real APIs (needs credentials)
 ```
 
-CI (`.github/workflows/ci.yml`) runs formatting, Clippy, docs, the tests on
-Linux, macOS and Windows, a build with the minimum supported Rust, and cargo-deny.
+CI (`.github/workflows/ci.yml`) runs on [Blacksmith](https://www.blacksmith.sh/) runners and
+checks module tidiness, `golangci-lint` (including formatting), tests with `-race` on Linux,
+macOS and Windows, live-test compilation, binary smoke tests, `go mod verify`, `govulncheck`,
+and `go-licenses`.
 
 ## Releasing
 
 Releases are built and published by `.github/workflows/release.yml` when a version tag is pushed.
 
-1. In a pull request, bump `version` in `Cargo.toml` (and run `cargo check` so `Cargo.lock`
-   follows). Merge it once CI is green.
-2. Tag the merge commit on `main` and push the tag:
+1. Make sure `main` is up to date and CI has passed on the commit you want to release.
+2. Tag the commit on `main` and push the tag:
    ```sh
    git switch main && git pull
-   git tag -a v0.2.0 -m "album-covers 0.2.0"
-   git push origin v0.2.0
+   git tag -a v0.5.0 -m "album-covers 0.5.0"
+   git push origin v0.5.0
    ```
-3. The workflow checks that the tag's release isn't published yet, that the tag matches
-   `Cargo.toml`, that the tagged commit is on `main`, and that CI passed on it (it waits if CI
-   is still running). It then builds `covers` for Linux
-   (x86-64 and ARM64, static musl), macOS (Apple silicon and Intel) and Windows (x64), runs each
-   binary once (the Intel macOS one under Rosetta), attests each archive's build provenance, and
-   publishes the release with `SHA256SUMS` and notes generated from the merged pull requests.
+3. The workflow checks that the tag's release isn't published yet, that the tag is valid semver,
+   that the tagged commit is on `main`, and that CI passed on it (waiting if CI is still running).
+   It then builds static (`CGO_ENABLED=0`, `-trimpath`) `covers` binaries for Linux (amd64 and
+   arm64), macOS (arm64 and amd64), and Windows (amd64 and arm64), injects the version via
+   `-ldflags`, smoke-tests each runnable binary (macOS amd64 under Rosetta), attests each archive's
+   build provenance, and publishes the release with `SHA256SUMS` and notes generated from merged
+   pull requests.
 4. To add your own notes, edit the release once it's published. The title and notes of an
    immutable release can still be changed.
 
-If the workflow fails before it publishes, nothing has been released yet. Fix the cause (for
-example, merge the version bump), then delete the tag and push it again on the right commit:
+If the workflow fails before it publishes, nothing has been released yet. Fix the cause, then
+delete the tag and push it again on the right commit:
 
 ```sh
-git push origin :refs/tags/v0.2.0 && git tag -d v0.2.0
+git push origin :refs/tags/v0.5.0 && git tag -d v0.5.0
 ```
 
 Don't publish the release yourself on GitHub's release page, even when the workflow failed.
 A release published there is immutable at once: it has no binaries, and its tag can't be moved
 or reused. While it is the Latest release, the README's install links return 404. If that
-happens anyway, mark the previous release as Latest (`gh release edit v0.1.1 --latest`), add a
+happens anyway, mark the previous release as Latest (`gh release edit v0.4.0 --latest`), add a
 note to the empty release, and release the next version.
 
-A tag with a pre-release suffix, such as `v0.3.0-rc.1` (with `version = "0.3.0-rc.1"`), is
-published as a pre-release. Only the newest stable version becomes the Latest release, so a fix
-for an older line (`v0.1.1` after `v0.2.0`) doesn't replace it. If the publish job fails, re-run
-it: it picks up the draft release from the failed attempt.
+A tag with a pre-release suffix, such as `v0.5.0-rc.1`, is published as a pre-release. Only the
+newest stable version becomes the Latest release, so a fix for an older line doesn't replace it.
+If the publish job fails, re-run it: it picks up the draft release from the failed attempt.
 
-Pull requests that change the release workflow, `Cargo.toml`, `Cargo.lock` or
-`rust-toolchain.toml` run the builds as a dry run, so an update that breaks a release target
-shows up before the next tag. The dry run doesn't attest or publish.
+Pull requests that change the release workflow, `go.mod`, or `go.sum` run the builds as a dry run,
+so an update that breaks a release target shows up before the next tag. The dry run doesn't attest
+or publish.
 
-Archive names contain no version (`album-covers-<target>.tar.gz`, or `.zip` for Windows), so
+Archive names contain no version (`album-covers-<os>-<arch>.tar.gz`, or `.zip` for Windows), so
 `releases/latest/download/…` links in the README always point at the newest release. The README
 in each archive links to the other repository files on GitHub.
 Only repository admins can create `v*` tags, and published releases are immutable.
 
 ## Keeping up to date
 
-Dependabot opens weekly pull requests for in-range crate updates and the CI actions.
-Major crate upgrades and new Rust versions are done by hand. Two Claude Code skills
-describe the steps, and are readable as plain checklists too:
+Dependabot opens weekly pull requests for Go module updates and GitHub Actions updates.
+Major module upgrades and Go toolchain updates can be done with the two Claude Code skills,
+which also serve as plain checklists:
 
-- `.claude/skills/update-dependencies/` covers crate updates and major upgrades.
-  `scripts/outdated.sh` lists what's outdated; `references/crate-notes.md` lists what
-  the code relies on in each crate.
-- `.claude/skills/update-rust-toolchain/` covers the pinned toolchain
-  (`rust-toolchain.toml`), the minimum supported Rust (`rust-version`) and the edition.
+- `.claude/skills/update-dependencies/` covers Go module updates and major upgrades.
+  `scripts/outdated.sh` lists outdated direct dependencies; `references/module-notes.md` lists
+  what the code relies on in each module.
+- `.claude/skills/update-go-toolchain/` covers the `go` and `toolchain` directives in `go.mod`,
+  `golangci-lint` upgrades, and `go fix` / `modernize`.
 
 ## How it works
 
 ```text
-cli ──▶ credentials ──▶ providers::{spotify, tidal} ──▶ albums::select ──▶ output
-         (env, .env,      (over http, with retries)       (filter, dedupe,    (text or
-          config file)                                     classify, sort)     JSON)
+cmd/covers ──▶ cli ──▶ app ──▶ credentials ──▶ providers/{spotify,tidal} ──▶ albums.Select ──▶ output
+                        │        (env, .env,      (over httpclient,             (filter, dedupe,  (text or
+                        │         config file)     with retries)                 classify, sort)   JSON)
+                        └──▶ clipboard (--copy) / progress (spinner & retry notices)
 ```
 
-| Module        | Responsibility                                                              |
-| ------------- | --------------------------------------------------------------------------- |
-| `main.rs`     | The binary: parses arguments, sets up colors and the spinner, prints errors. |
-| `app.rs`      | `run`: one invocation, from credentials to output: an artist's albums, or one album's cover. `Config` holds everything that differs between production and tests, including the clipboard. |
-| `cli.rs`      | The command line (clap derive).                                              |
-| `link.rs`     | Artist and TIDAL album links → what to look up (`FromStr`, so clap validates links). |
-| `credentials.rs` | Credential and `COVERS_COUNTRY` lookup: environment, `./.env`, the per-user `credentials.env`. |
-| `providers/`  | One module per service, turning its API into a `catalog::Catalog`. Shared OAuth client-credentials flow in `mod.rs`. |
-| `http.rs`     | Blocking HTTP (ureq) with retries for 429/5xx and readable errors.           |
-| `albums.rs`   | Pure selection logic: best cover, live-album detection, de-duplication (keeping the best-sounding copy), audio badges, sorting. |
-| `output.rs`   | Text and JSON rendering, and the line that confirms `--copy`.                |
-| `clipboard.rs` | `--copy`: the `Clipboard` trait, and the system clipboard through the platform's own tool (`pbcopy`, `clip`, `wl-copy`/`xclip`/`xsel`), so the copy outlives `covers` on X11 and Wayland. Tests use a fake. |
-| `progress.rs` | The spinner, and retry notices on stderr.                                    |
-| `error.rs`    | The `Error` enum. Every message is written for the end user.                 |
+| Package                   | Responsibility                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| `cmd/covers`              | Thin binary entrypoint: signal-aware `context.Context` and `os.Exit` with `cli.Execute`.      |
+| `internal/cli`            | Flag parsing (`pflag`), usage validation (exit code 2), help/version text, broken-pipe check. |
+| `internal/app`            | `Run`: orchestrates one invocation from credentials to output or clipboard. `Config` injects everything that differs between production and tests. |
+| `internal/link`           | Artist and TIDAL album link parsing and validation.                                          |
+| `internal/catalog`        | Service-neutral domain types (`Service`, `Artist`, `Release`, `Image`, `Formats`, `Include`). |
+| `internal/credentials`    | Layered credential and `COVERS_COUNTRY` lookup (env, `./.env`, per-user `credentials.env`) with a safe `.env` parser that never leaks secrets. |
+| `internal/providers`      | Shared OAuth 2.0 client-credentials token flow and error mapping; `spotify` and `tidal` subpackages turn each API into `catalog.Catalog`. |
+| `internal/httpclient`     | Context-aware HTTP client with 429/5xx retries (`Retry-After` + exponential backoff), `encoding/json/v2` decoding, and readable error extraction. |
+| `internal/albums`         | Pure selection pipeline: best cover, live-album heuristic, deduplication (keeping best audio quality), audio badges, chronological sorting. |
+| `internal/output`         | Text and `encoding/json/v2` JSON rendering, summary lines, and `--copy` confirmations.       |
+| `internal/clipboard`      | `--copy` via platform utilities (`pbcopy`, `clip` with UTF-16LE BOM, `wl-copy`/`xclip`/`xsel`). |
+| `internal/progress`       | TTY Braille spinner and non-TTY retry notices on stderr.                                     |
+| `internal/style`          | Color policy (`auto`/`always`/`never`, TTY detection via `x/term`, `NO_COLOR`) and minimal ANSI styles. |
+| `internal/version`        | Version resolution (`-ldflags` > `debug.ReadBuildInfo` > `"dev"`).                           |
 
-Provider notes (request flow, page sizes, rate limits, quirks) are in the
-module docs of `providers/spotify.rs` and `providers/tidal.rs`.
+Provider notes (request flow, page sizes, rate limits, quirks) live in the package docs of
+`internal/providers/spotify/spotify.go` and `internal/providers/tidal/tidal.go`.
 
 ## Tests
 
-- **Unit tests** live next to the code (`#[cfg(test)]` modules).
-- **Provider and HTTP tests** run against a local [mockito](https://docs.rs/mockito)
-  server that replays recorded responses from `tests/fixtures/`. They check
-  what is sent (paths, query strings, headers), not just what comes back.
-- **`tests/app.rs`** runs whole invocations of `run` against the mock server.
-- **`tests/cli.rs`** runs the real binary for arguments, exit codes and messages.
-- **`tests/live.rs`** talks to the real services. Its tests are `#[ignore]`d
-  so the normal test run never needs the network or credentials.
+- **Unit tests** live next to the code (`*_test.go`) and run in parallel (`t.Parallel()`).
+- **HTTP, provider, and end-to-end app tests** use in-memory `http.RoundTripper` handlers backed
+  by `net/http/httptest` and recorded responses in `testdata/fixtures/`. They verify request
+  paths, query parameters, headers, and retry behavior without touching the network.
+- **`cmd/covers/main_test.go`** builds and runs the real `covers` binary to verify CLI flags,
+  exit codes, and error messages.
+- **`internal/progress/progress_test.go`** uses Go's `testing/synctest` for deterministic,
+  instant spinner tests with zero real sleeps.
+- **`internal/app/live_test.go`** (`//go:build live`) talks to the real services on request via
+  `go test -tags=live -v ./internal/app -run TestLive`.
 
-Fixtures are trimmed copies of real responses with a fictional artist
-("The Test Pilots"). When an API changes, record a fresh response, trim it,
-and keep the IDs consistent with the tests.
+Fixtures are trimmed copies of real responses with a fictional artist ("The Test Pilots"). When an
+API changes, record a fresh response, trim it, and keep the IDs consistent with the tests.
 
 ## Conventions
 
-- Format with `cargo fmt`; keep Clippy (pedantic) clean.
-- Errors that reach the user are `Error` variants with complete, friendly messages.
-- Never print or log credential values. `Credentials`' `Debug` output hides the secret.
-- No network access in regular tests; use the mock server and fixtures.
-- Keep the README written for people who use `covers`, not for developers.
+- Keep `golangci-lint run` and `golangci-lint fmt --diff` completely clean.
+- Use Go 1.27 standard library features (`encoding/json/v2`, `errors.AsType`, `testing/synctest`,
+  `strings.SplitSeq`, `slices`, `maps`, `new(expr)`).
+- Propagate `context.Context` through all network and subprocess calls.
+- Errors that reach the user have complete, friendly messages.
+- Never print or log credential values. `credentials.Credentials` redacts the secret in `String`,
+  `GoString`, and `LogValue`.
+- No network access in regular tests; use `httptest` handlers and `testdata/fixtures/`.
+- Keep `README.md` written for end users; put developer documentation here.
