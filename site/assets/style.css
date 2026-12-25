@@ -93,10 +93,20 @@ header {
 .wordmark {
   font-size: 1.72rem;
   line-height: 1;
-  font-weight: 745;
-  letter-spacing: -.047em;
-  gap: 8px;
+  font-weight: 720;
+  letter-spacing: -.035em;
+  gap: .34em;
   margin-right: auto;
+}
+.mark { display: flex; align-items: center; gap: .07em }
+.mark img { width: 1em; height: 1em }
+.mark::after {
+  content: "";
+  width: .17em;
+  height: .34em;
+  border: .30em solid currentColor;
+  border-left: 0;
+  border-radius: 0 1em 1em 0;
 }
 nav { gap: clamp(24px, 2.8vw, 42px) }
 .tools { gap: 24px }
@@ -301,14 +311,13 @@ h2 { font-size: clamp(2.1rem, 3.2vw, 2.9rem); line-height: 1.08; letter-spacing:
 h3 { font-weight: 560; font-size: 1rem; letter-spacing: -.02em; margin-top: 28px }
 .chapter p { max-width: 68ch; margin-top: 18px; letter-spacing: -.01em }
 .chapter .lead { font-size: 1.27rem; margin: 3px 0 18px; font-weight: 500; letter-spacing: -.027em }
-.chapter .note { font-size: .925rem; color: var(--sub) }
 .chapter p a, .more, footer span a { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px }
 .chapter p a:hover, .more:hover { color: var(--active); text-decoration-color: currentColor }
 .more { display: inline-block; font-size: .94rem; font-weight: 550; margin-top: 24px; color: var(--ink) }
 .chapter code, dt { font-size: .9em; overflow-wrap: anywhere }
 .chapter p code, dd code { color: var(--ink) }
 .chapter .choices { border-bottom: 1px solid var(--line); color: var(--ink) }
-.choices:not([hidden]) ~ .method h3, .choices:not([hidden]) ~ #golang:not([hidden]) ~ .note { display: none }
+.choices:not([hidden]) ~ .method h3 { display: none }
 .snippet {
   border-radius: 8px;
   gap: 14px;
@@ -318,7 +327,6 @@ h3 { font-weight: 560; font-size: 1rem; letter-spacing: -.02em; margin-top: 28px
   margin: 12px 0;
   color: var(--ink);
 }
-#golang .snippet { margin-top: 24px }
 .snippet .copy { padding-inline: 8px; margin-right: -8px; color: var(--sub) }
 .snippet .copy:hover { color: var(--active) }
 .snippet .copy.done { color: var(--ink) }
@@ -355,7 +363,6 @@ footer {
   color: var(--text);
 }
 footer .wordmark { color: var(--ink); font-size: 1.3rem; gap: 6px }
-footer .wordmark img { width: 32px; height: auto }
 
 @media (max-width: 1040px) {
   .wrap { width: 90% }
@@ -396,7 +403,6 @@ footer .wordmark img { width: 32px; height: auto }
   nav { order: 2; justify-content: space-between; width: 100% }
   nav a { padding-block: 4px }
   .wordmark { font-size: 1.5rem }
-  .wordmark img { width: 35px; height: auto }
   .hero { grid-template-columns: 100%; gap: 44px; padding: 44px 0 50px }
   .eyebrow { font-size: .72rem }
   h1 { margin-block: 16px 18px; font-size: clamp(2.55rem, 11.85vw, 4.3rem) }

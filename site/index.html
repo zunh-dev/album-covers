@@ -31,7 +31,7 @@
   </svg>
   <a class="skip" href="#main">Skip to content</a>
   <header class="wrap">
-    <a class="wordmark" href="#top"><img src="favicon.svg" alt="" width="42" height="36">Kansi</a>
+    <a class="wordmark" href="#top"><span class="mark"><img src="favicon.svg" width="28" height="28" alt=""></span>Kansi</a>
     <nav aria-label="Main">
       <a href="#examples">Examples</a>
       <a href="#install">Install</a>
@@ -126,37 +126,27 @@
     <section class="chapter" id="install">
       <h2>Install</h2>
       <div>
-        <p class="lead">Choose your platform or install with Go.</p>
+        <p class="lead">Run this command with <a href="https://go.dev/dl/">Go 1.27 or newer</a>.</p>
+        <div class="snippet"><code>go install github.com/zunh-dev/kansi/cmd/kansi@main</code></div>
         <div data-switch>
-          <div class="choices" aria-label="Install method" role="group" hidden>
-            <button aria-controls="golang" aria-pressed="true">Go</button>
-            <button aria-controls="mac" aria-pressed="false">macOS</button>
+          <div class="choices" aria-label="Platform" role="group" hidden>
+            <button aria-controls="mac" aria-pressed="true">macOS</button>
             <button aria-controls="linux" aria-pressed="false">Linux</button>
             <button aria-controls="windows" aria-pressed="false">Windows</button>
           </div>
-          <div id="golang" class="method">
-            <h3>Go</h3>
-            <div class="snippet"><code>go install github.com/zunh-dev/kansi/cmd/kansi@main</code></div>
-            <p>Install the current source with Go 1.27 or newer. Make sure your Go bin directory is on your <code>PATH</code>.</p>
-          </div>
           <div id="mac" class="method">
             <h3>macOS</h3>
-            <p>On GitHub, choose <code>kansi-darwin-arm64.tar.gz</code> for Apple silicon or <code>kansi-darwin-amd64.tar.gz</code> for Intel.</p>
-            <p>Extract the archive and move <code>kansi</code> to a directory on your <code>PATH</code>, such as <code>~/.local/bin</code>. If macOS blocks the download, follow the <a href="https://github.com/zunh-dev/kansi#download-a-prebuilt-binary">macOS install notes</a>.</p>
+            <p>Run <code>kansi --help</code> to check the installation. If your shell can’t find Kansi, add Go’s bin directory (usually <code>~/go/bin</code>) to your <code>PATH</code>.</p>
           </div>
           <div id="linux" class="method">
             <h3>Linux</h3>
-            <p>On GitHub, choose <code>kansi-linux-amd64.tar.gz</code> for x86-64 or <code>kansi-linux-arm64.tar.gz</code> for ARM64.</p>
-            <p>Extract the archive and move <code>kansi</code> to a directory on your <code>PATH</code>. For clipboard support, install <code>wl-copy</code> on Wayland or <code>xclip</code> or <code>xsel</code> on X11.</p>
+            <p>Make sure Go’s bin directory (usually <code>~/go/bin</code>) is on your <code>PATH</code>, then run <code>kansi --help</code>. For clipboard support, install <code>wl-copy</code> on Wayland or <code>xclip</code> or <code>xsel</code> on X11.</p>
           </div>
           <div id="windows" class="method">
             <h3>Windows</h3>
-            <p>On GitHub, choose <code>kansi-windows-amd64.zip</code> for x64 or <code>kansi-windows-arm64.zip</code> for ARM64.</p>
-            <p>Unzip the download, move <code>kansi.exe</code> to a directory on your <code>PATH</code>, then open a new terminal.</p>
+            <p>Open a new terminal and run <code>kansi --help</code>. If Windows can’t find Kansi, add Go’s bin directory (usually <code>%USERPROFILE%\go\bin</code>) to your user <code>Path</code>.</p>
           </div>
-          <p class="note">Releases through v0.6.0 used the name <code>album-covers</code>. If that’s still the latest release, install Kansi with Go.</p>
         </div>
-        <a class="more" href="https://github.com/zunh-dev/kansi/releases/latest">Downloads and checksums on GitHub ↗</a>
       </div>
     </section>
 
@@ -224,10 +214,6 @@
           <summary>What do the audio badges mean?</summary>
           <p>TIDAL reports Lossless, Hi-Res and Dolby Atmos editions. Kansi prefers Hi-Res, then Lossless, then Atmos-only editions when matching duplicates. Spotify doesn’t supply audio badges.</p>
         </details>
-        <details>
-          <summary>I used album-covers. Do I need to set up again?</summary>
-          <p>Use <code>kansi</code> in place of <code>covers</code>. Kansi reads the old config until you run <code>kansi setup</code> to save a new one. <code>KANSI_COUNTRY</code> takes priority over <code>COVERS_COUNTRY</code>.</p>
-        </details>
         <a class="more" href="https://github.com/zunh-dev/kansi#troubleshooting">Troubleshooting ↗</a>
       </div>
     </section>
@@ -242,7 +228,7 @@
     </section>
   </main>
   <footer class="wrap">
-    <a class="wordmark" href="#top"><img src="favicon.svg" width="42" height="36" alt="">Kansi</a>
+    <a class="wordmark" href="#top"><span class="mark"><img src="favicon.svg" width="28" height="28" alt=""></span>Kansi</a>
     <span>Built by <a href="https://github.com/zunh-dr">Denis Rodionov</a></span>
     <a href="https://github.com/zunh-dev/kansi#license">MIT / Apache-2.0</a>
     <a href="#top">Back to top ↑</a>
