@@ -30,6 +30,23 @@ checks module tidiness, `golangci-lint` (including formatting), tests with `-rac
 macOS and Windows, live-test compilation, binary smoke tests, `go mod verify`, `govulncheck`,
 and `go-licenses`.
 
+## Website
+
+The promo page and command reference live in `site/`. The directory is ready to serve as
+static files, with no build step or external runtime dependencies. Preview it locally with
+`python3 -m http.server 4318 --bind 127.0.0.1 --directory site` and open
+[localhost](http://127.0.0.1:4318/).
+
+Keep the sample output in sync with `docs/demo.svg` and the JSON examples in the README.
+Check the four examples, command copying, install tabs, setup details and both themes at
+desktop and mobile widths. With JavaScript off, all commands and install methods remain visible.
+Geist and Geist Mono are bundled with their OFL licenses. The original lake illustration
+is a generated asset. The vinyl record is CSS.
+
+`wrangler.jsonc` targets Cloudflare Workers Static Assets at `kansi.zunh.dev`. Serve only
+`site/`. Before publishing, verify that the latest release includes all six Kansi archives
+and that `go install github.com/zunh-dev/kansi/cmd/kansi@latest` resolves the renamed module.
+
 ## Releasing
 
 Releases are built and published by `.github/workflows/release.yml` when a version tag is pushed.

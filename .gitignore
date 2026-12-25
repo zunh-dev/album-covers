@@ -11,3 +11,6 @@ config.toml
 
 # OS and editor noise
 .DS_Store
+
+# Cloudflare local state
+/.wrangler/
