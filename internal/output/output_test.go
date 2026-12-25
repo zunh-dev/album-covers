@@ -7,9 +7,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/zunh-dev/album-covers/internal/albums"
-	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/style"
+	"github.com/zunh-dev/kansi/internal/albums"
+	"github.com/zunh-dev/kansi/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/style"
 )
 
 func sampleReport() Report {

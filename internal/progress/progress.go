@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/httpclient"
-	"github.com/zunh-dev/album-covers/internal/style"
+	"github.com/zunh-dev/kansi/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/httpclient"
+	"github.com/zunh-dev/kansi/internal/style"
 )
 
 const tickInterval = 100 * time.Millisecond

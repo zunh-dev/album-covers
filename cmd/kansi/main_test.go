@@ -1,4 +1,4 @@
-// End-to-end tests of the real compiled covers binary: arguments, exit codes,
+// End-to-end tests of the real compiled kansi binary: arguments, exit codes,
 // interactive setup, and user-facing messages. Nothing here touches the network.
 package main_test
 
@@ -18,19 +18,19 @@ import (
 var testBinary string
 
 func TestMain(m *testing.M) {
-	dir, err := os.MkdirTemp("", "covers-bin-test-*")
+	dir, err := os.MkdirTemp("", "kansi-bin-test-*")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mktemp: %v\n", err)
 		os.Exit(1)
 	}
 
-	name := "covers"
+	name := "kansi"
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
 	testBinary = filepath.Join(dir, name)
 
-	build := exec.CommandContext(context.Background(), "go", "build", "-ldflags", "-X github.com/zunh-dev/album-covers/internal/version.Version=0.5.0-test", "-o", testBinary, ".")
+	build := exec.CommandContext(context.Background(), "go", "build", "-ldflags", "-X github.com/zunh-dev/kansi/internal/version.Version=0.5.0-test", "-o", testBinary, ".")
 	if out, err := build.CombinedOutput(); err != nil {
 		fmt.Fprintf(os.Stderr, "go build failed: %v\n%s\n", err, out)
 		_ = os.RemoveAll(dir)
@@ -44,9 +44,9 @@ func TestMain(m *testing.M) {
 
 func configPathFor(home string) string {
 	if runtime.GOOS == "windows" {
-		return filepath.Join(home, "AppData", "album-covers", "config.toml")
+		return filepath.Join(home, "AppData", "kansi", "config.toml")
 	}
-	return filepath.Join(home, ".config", "album-covers", "config.toml")
+	return filepath.Join(home, ".config", "kansi", "config.toml")
 }
 
 func runBinary(t *testing.T, home, stdin string, args ...string) (stdout, stderr string, code int) {
@@ -86,12 +86,12 @@ func TestHelpShowsUsageSetupExamplesAndCredentials(t *testing.T) {
 		t.Fatalf("code=%d stderr=%q", code, stderr)
 	}
 	for _, want := range []string{
-		"Usage: covers [OPTIONS] <LINK>",
-		"covers setup",
+		"Usage: kansi [OPTIONS] <LINK>",
+		"kansi setup",
 		"Examples:",
 		"config.toml",
 		"TIDAL_CLIENT_ID",
-		"COVERS_COUNTRY",
+		"KANSI_COUNTRY",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("--help missing %q:\n%s", want, stdout)
@@ -103,7 +103,7 @@ func TestVersion(t *testing.T) {
 	t.Parallel()
 
 	stdout, stderr, code := runBinary(t, t.TempDir(), "", "--version")
-	if code != 0 || stderr != "" || stdout != "covers 0.5.0-test\n" {
+	if code != 0 || stderr != "" || stdout != "kansi 0.5.0-test\n" {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 }
@@ -151,7 +151,7 @@ func TestMissingCredentialsSaySetupAndConfigToml(t *testing.T) {
 	stdout, stderr, code := runBinary(t, t.TempDir(), "", "https://tidal.com/artist/3974492/u")
 	if code != 1 || stdout != "" ||
 		!strings.HasPrefix(stderr, "error: missing TIDAL credentials: TIDAL_CLIENT_ID, TIDAL_CLIENT_SECRET") ||
-		!strings.Contains(stderr, "covers setup") ||
+		!strings.Contains(stderr, "kansi setup") ||
 		!strings.Contains(stderr, "https://developer.tidal.com/dashboard") ||
 		!strings.Contains(stderr, "config.toml") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
@@ -231,7 +231,47 @@ func TestSetupHelp(t *testing.T) {
 	t.Parallel()
 
 	stdout, stderr, code := runBinary(t, t.TempDir(), "", "setup", "--help")
-	if code != 0 || stderr != "" || !strings.Contains(stdout, "Usage: covers setup [OPTIONS]") {
+	if code != 0 || stderr != "" || !strings.Contains(stdout, "Usage: kansi setup [OPTIONS]") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
+	}
+}
+
+func TestUpgradeReadsLegacySettingsAndSavesOnlyToKansi(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	path := configPathFor(home)
+	legacy := filepath.Join(filepath.Dir(filepath.Dir(path)), "album-covers", "config.toml")
+	if err := os.MkdirAll(filepath.Dir(legacy), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	const previous = "country = \"FI\"\n[spotify]\nclient_id = \"old-id\"\nclient_secret = \"test-secret\"\n"
+	if err := os.WriteFile(legacy, []byte(previous), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// A missing TIDAL credential exercises normal lookup without contacting a service.
+	_, stderr, code := runBinary(t, home, "", "https://tidal.com/artist/1")
+	if code != 1 || !strings.Contains(stderr, legacy) {
+		t.Fatalf("expected legacy path, got %q", stderr)
+	}
+	stdout, stderr, code := runBinary(t, home, "\n\n\n\n\n", "setup")
+	if code != 0 || !strings.Contains(stdout, path) || strings.Contains(stdout+stderr, "test-secret") {
+		t.Fatal("setup failed to migrate settings privately")
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || !strings.Contains(string(data), `country = "FI"`) ||
+		!strings.Contains(string(data), `client_secret = "test-secret"`) {
+		t.Fatal("new file did not preserve settings")
+	}
+	old, err := os.ReadFile(legacy)
+	if err != nil || string(old) != previous {
+		t.Fatal("legacy configuration changed")
+	}
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, stderr, code = runBinary(t, home, "", "https://tidal.com/artist/1")
+	if code != 1 || !strings.Contains(stderr, path) {
+		t.Fatal("even an empty Kansi file should take precedence")
 	}
 }

@@ -9,7 +9,7 @@ This project tracks Go versions in two lines of `go.mod`:
 
 | Directive | Example | Meaning | When to change |
 | --------- | ------- | ------- | -------------- |
-| `go` | `go 1.27` | Minimum Go language and standard library version required to build `covers`. | When adopting a new language/stdlib feature or a dependency requires it. |
+| `go` | `go 1.27` | Minimum Go language and standard library version required to build `kansi`. | When adopting a new language/stdlib feature or a dependency requires it. |
 | `toolchain` | `toolchain go1.27.5` | Exact patched Go toolchain used by CI (`actions/setup-go` reads `go.mod`) and local dev. | On every new Go patch or minor release (especially security fixes flagged by `govulncheck`). |
 
 ## Patch or minor Go update
@@ -31,7 +31,7 @@ This project tracks Go versions in two lines of `go.mod`:
    go test -race -count=1 ./...
    go test -tags=live -c -o /dev/null ./internal/app
    govulncheck ./...
-   go-licenses check ./cmd/covers --disallowed_types=forbidden,restricted,reciprocal,unknown
+   go-licenses check ./cmd/kansi --disallowed_types=forbidden,restricted,reciprocal,unknown
    ```
 6. **Check `README.md`** if the minimum Go version in "Install with Go" changed.
 7. **Report** the version bump, any new lint/modernize changes, and verification results.

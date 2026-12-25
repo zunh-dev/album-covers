@@ -12,7 +12,7 @@ body:
       label: What happened?
       description: The command you ran, what you expected, and what you got instead.
       placeholder: |
-        covers --include all https://tidal.com/artist/3974492
+        kansi --include all https://tidal.com/artist/3974492
         Expected … but got …
     validations:
       required: true
@@ -26,8 +26,8 @@ body:
     id: version
     attributes:
       label: Version
-      description: The output of `covers --version`.
-      placeholder: covers 0.1.0
+      description: The output of `kansi --version`.
+      placeholder: kansi 0.1.0
     validations:
       required: true
   - type: dropdown

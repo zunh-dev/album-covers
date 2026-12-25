@@ -11,14 +11,14 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/zunh-dev/album-covers/internal/config"
-	"github.com/zunh-dev/album-covers/internal/style"
+	"github.com/zunh-dev/kansi/internal/config"
+	"github.com/zunh-dev/kansi/internal/style"
 )
 
 func TestSetupCreatesConfigWithRestrictedPermissions(t *testing.T) {
 	t.Parallel()
 
-	path := filepath.Join(t.TempDir(), "album-covers", "config.toml")
+	path := filepath.Join(t.TempDir(), "kansi", "config.toml")
 	input := strings.Join([]string{
 		"fi",
 		"tidal-id",

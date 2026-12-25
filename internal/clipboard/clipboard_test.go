@@ -48,13 +48,13 @@ func TestMissingToolsAreSkippedAndReported(t *testing.T) {
 
 	system := &System{
 		tools: []tool{
-			{program: "covers-test-no-such-tool-1"},
-			{program: "covers-test-no-such-tool-2"},
+			{program: "kansi-test-no-such-tool-1"},
+			{program: "kansi-test-no-such-tool-2"},
 		},
 		hint: "Install one.",
 	}
 	err := system.Copy(t.Context(), "text")
-	want := "--copy found no clipboard tool: it looked for covers-test-no-such-tool-1 and covers-test-no-such-tool-2\n" +
+	want := "--copy found no clipboard tool: it looked for kansi-test-no-such-tool-1 and kansi-test-no-such-tool-2\n" +
 		"Install one. Or leave out --copy to print the output instead."
 	if err == nil || err.Error() != want {
 		t.Fatalf("got:\n%v\n\nwant:\n%s", err, want)
@@ -70,7 +70,7 @@ func TestFirstInstalledToolReceivesText(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "clipboard.txt")
 	system := &System{
 		tools: []tool{
-			{program: "covers-test-no-such-tool"},
+			{program: "kansi-test-no-such-tool"},
 			{program: "sh", args: []string{"-c", `cat > "$0"`, file}},
 		},
 	}

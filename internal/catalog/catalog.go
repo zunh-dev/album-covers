@@ -4,7 +4,7 @@ package catalog
 import "strings"
 
 // DefaultCountry is the catalog country used when neither --country nor
-// COVERS_COUNTRY specifies one.
+// KANSI_COUNTRY specifies one.
 const DefaultCountry = "US"
 
 // Service identifies a supported streaming service.

@@ -5,7 +5,7 @@ description: Update this project's Go module dependencies, including major-versi
 
 # Update dependencies
 
-The goal is the newest versions of every Go module with `covers` behavior unchanged and every
+The goal is the newest versions of every Go module with `kansi` behavior unchanged and every
 check green. Updates proceed in small, verified steps so regressions are immediately obvious.
 
 ## Background
@@ -13,7 +13,7 @@ check green. Updates proceed in small, verified steps so regressions are immedia
 - `go.mod` pins exact minimum versions; `go.sum` records cryptographic checksums.
 - Major upgrades in Go v2+ modules change the import path suffix (`/v2`, `/v3`).
 - `go.mod` stays lean: developer tools (`golangci-lint`, `govulncheck`, `go-licenses`) are not
-  added as `tool` directives so `go install github.com/zunh-dev/album-covers/cmd/covers@latest`
+  added as `tool` directives so `go install github.com/zunh-dev/kansi/cmd/kansi@latest`
   and `go-licenses` stay minimal.
 - Dependabot opens weekly PRs for compatible module updates and GitHub Actions.
 
@@ -64,8 +64,8 @@ golangci-lint run
 go test -race -count=1 ./...
 go test -tags=live -c -o /dev/null ./internal/app
 govulncheck ./...
-go-licenses check ./cmd/covers --disallowed_types=forbidden,restricted,reciprocal,unknown
-go build -trimpath -o /tmp/covers ./cmd/covers && /tmp/covers --version && rm -f /tmp/covers
+go-licenses check ./cmd/kansi --disallowed_types=forbidden,restricted,reciprocal,unknown
+go build -trimpath -o /tmp/kansi ./cmd/kansi && /tmp/kansi --version && rm -f /tmp/kansi
 ```
 
 - **Live check.** After changes touching `x/term` or HTTP/TLS behavior, also run

@@ -10,9 +10,9 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/config"
-	"github.com/zunh-dev/album-covers/internal/httpclient"
+	"github.com/zunh-dev/kansi/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/config"
+	"github.com/zunh-dev/kansi/internal/httpclient"
 )
 
 // MaxPages bounds pagination link following in case a service loops forever.

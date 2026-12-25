@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a version tag (e.g. `v0.5.0`) builds static `covers` binaries for every
+# Pushing a version tag (e.g. `v0.5.0`) builds static `kansi` binaries for every
 # platform and publishes a GitHub release with the archives, SHA256SUMS and build
 # provenance attestations. A tag with a pre-release suffix (`v0.5.0-rc.1`) is
 # published as a pre-release. Pull requests that change this file, `go.mod` or
@@ -135,11 +135,11 @@ jobs:
 
           for goarch in ${{ matrix.arches }}; do
             echo "::group::Build $GOOS-$goarch"
-            bin="build/$GOOS-$goarch/covers$ext"
+            bin="build/$GOOS-$goarch/kansi$ext"
             mkdir -p "$(dirname "$bin")"
             GOARCH="$goarch" go build -trimpath \
-              -ldflags "-s -w -X github.com/zunh-dev/album-covers/internal/version.Version=$version" \
-              -o "$bin" ./cmd/covers
+              -ldflags "-s -w -X github.com/zunh-dev/kansi/internal/version.Version=$version" \
+              -o "$bin" ./cmd/kansi
 
             if [ "${{ matrix.smoke }}" = true ]; then
               if [ "$GOOS" = darwin ] && [ "$goarch" = amd64 ]; then
@@ -155,7 +155,7 @@ jobs:
               fi
             fi
 
-            name="album-covers-$GOOS-$goarch"
+            name="kansi-$GOOS-$goarch"
             staging=$(mktemp -d)
             # Links to other files in the repository would be broken in the archive, so
             # they point at this commit on GitHub instead.
@@ -164,18 +164,18 @@ jobs:
               -e "s|src=\"([^\"#:]+)\"|src=\"https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/\1\"|g" \
               README.md > "$staging/README.md"
             cp LICENSE-MIT LICENSE-APACHE "$staging/"
-            cp "$bin" "$staging/covers$ext"
+            cp "$bin" "$staging/kansi$ext"
 
             if [ "$GOOS" = windows ]; then
               if command -v 7z > /dev/null; then
-                (cd "$staging" && 7z a -tzip "$GITHUB_WORKSPACE/dist/$name.zip" covers.exe README.md LICENSE-MIT LICENSE-APACHE)
+                (cd "$staging" && 7z a -tzip "$GITHUB_WORKSPACE/dist/$name.zip" kansi.exe README.md LICENSE-MIT LICENSE-APACHE)
               elif command -v zip > /dev/null; then
-                (cd "$staging" && zip -q "$GITHUB_WORKSPACE/dist/$name.zip" covers.exe README.md LICENSE-MIT LICENSE-APACHE)
+                (cd "$staging" && zip -q "$GITHUB_WORKSPACE/dist/$name.zip" kansi.exe README.md LICENSE-MIT LICENSE-APACHE)
               else
-                (cd "$staging" && python3 -m zipfile -c "$GITHUB_WORKSPACE/dist/$name.zip" covers.exe README.md LICENSE-MIT LICENSE-APACHE)
+                (cd "$staging" && python3 -m zipfile -c "$GITHUB_WORKSPACE/dist/$name.zip" kansi.exe README.md LICENSE-MIT LICENSE-APACHE)
               fi
             else
-              tar -C "$staging" -czf "dist/$name.tar.gz" covers README.md LICENSE-MIT LICENSE-APACHE
+              tar -C "$staging" -czf "dist/$name.tar.gz" kansi README.md LICENSE-MIT LICENSE-APACHE
             fi
             rm -rf "$staging"
             echo "::endgroup::"
@@ -183,7 +183,7 @@ jobs:
           ls -l dist
       - uses: actions/upload-artifact@v7
         with:
-          name: album-covers-${{ matrix.label }}
+          name: kansi-${{ matrix.label }}
           path: dist/*
           if-no-files-found: error
 
@@ -200,16 +200,16 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: album-covers-*
+          pattern: kansi-*
           path: dist
           merge-multiple: true
       - name: Checksums
         working-directory: dist
-        run: sha256sum album-covers-* | tee SHA256SUMS
+        run: sha256sum kansi-* | tee SHA256SUMS
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v4
         with:
-          subject-path: dist/album-covers-*
+          subject-path: dist/kansi-*
       # Created as a draft first, so the release is complete before it becomes visible
       # (and, with immutable releases, before it's locked).
       - name: Publish
@@ -221,7 +221,7 @@ jobs:
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             prerelease=$([[ "$TAG" == *-* ]] && echo true || echo false)
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
-              --prerelease="$prerelease" --title "album-covers $TAG" --generate-notes
+              --prerelease="$prerelease" --title "Kansi $TAG" --generate-notes
           fi
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber dist/*
           # Only the newest stable version becomes Latest: not a pre-release (v0.5.0-rc.1),

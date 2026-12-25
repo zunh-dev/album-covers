@@ -1,4 +1,4 @@
-// Package setup implements the interactive `covers setup` command that writes
+// Package setup implements the interactive `kansi setup` command that writes
 // config.toml with restricted (0600) permissions.
 package setup
 
@@ -13,9 +13,9 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/config"
-	"github.com/zunh-dev/album-covers/internal/style"
+	"github.com/zunh-dev/kansi/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/config"
+	"github.com/zunh-dev/kansi/internal/style"
 )
 
 // ErrCancelled is returned when setup is aborted before saving (for example on EOF).
@@ -28,7 +28,7 @@ func Run(in io.Reader, out io.Writer, configPath string, palette style.Palette) 
 		return errors.New("could not determine the user config directory")
 	}
 
-	existing, err := config.LoadFile(configPath)
+	existing, err := config.LoadFile(config.ReadPath(configPath))
 	if err != nil {
 		return err
 	}

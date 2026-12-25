@@ -1,4 +1,4 @@
-module github.com/zunh-dev/album-covers
+module github.com/zunh-dev/kansi
 
 go 1.27
 

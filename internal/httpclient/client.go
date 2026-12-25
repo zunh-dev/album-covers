@@ -21,8 +21,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/version"
+	"github.com/zunh-dev/kansi/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/version"
 )
 
 const (
@@ -177,7 +177,7 @@ func New(service catalog.Service, retry RetryPolicy, observer RetryObserver, opt
 		service:    service,
 		retry:      retry,
 		observer:   observer,
-		userAgent:  "album-covers/" + version.String(),
+		userAgent:  "kansi/" + version.String(),
 	}
 	for _, opt := range opts {
 		opt(c)

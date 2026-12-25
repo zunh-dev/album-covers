@@ -16,12 +16,12 @@ go install github.com/google/go-licenses/v2@v2.0.1
 ## Everyday commands
 
 ```sh
-go run ./cmd/covers https://tidal.com/artist/3974492    # run from source
+go run ./cmd/kansi https://tidal.com/artist/3974492    # run from source
 go test -race ./...                                     # all offline tests
 golangci-lint run                                       # lints + static analysis + gosec + modernize
 golangci-lint fmt                                       # format (gofmt -s + goimports)
 govulncheck ./...                                       # call-graph vulnerability scan
-go-licenses check ./cmd/covers --disallowed_types=forbidden,restricted,reciprocal,unknown
+go-licenses check ./cmd/kansi --disallowed_types=forbidden,restricted,reciprocal,unknown
 go test -tags=live -v ./internal/app -run TestLive      # against the real APIs (needs credentials)
 ```
 
@@ -38,12 +38,12 @@ Releases are built and published by `.github/workflows/release.yml` when a versi
 2. Tag the commit on `main` and push the tag:
    ```sh
    git switch main && git pull
-   git tag -a v0.5.0 -m "album-covers 0.5.0"
+   git tag -a v0.5.0 -m "kansi 0.5.0"
    git push origin v0.5.0
    ```
 3. The workflow checks that the tag's release isn't published yet, that the tag is valid semver,
    that the tagged commit is on `main`, and that CI passed on it (waiting if CI is still running).
-   It then builds static (`CGO_ENABLED=0`, `-trimpath`) `covers` binaries for Linux (amd64 and
+   It then builds static (`CGO_ENABLED=0`, `-trimpath`) `kansi` binaries for Linux (amd64 and
    arm64), macOS (arm64 and amd64), and Windows (amd64 and arm64), injects the version via
    `-ldflags`, smoke-tests each runnable binary (macOS amd64 under Rosetta), attests each archive's
    build provenance, and publishes the release with `SHA256SUMS` and notes generated from merged
@@ -72,7 +72,7 @@ Pull requests that change the release workflow, `go.mod`, or `go.sum` run the bu
 so an update that breaks a release target shows up before the next tag. The dry run doesn't attest
 or publish.
 
-Archive names contain no version (`album-covers-<os>-<arch>.tar.gz`, or `.zip` for Windows), so
+Archive names contain no version (`kansi-<os>-<arch>.tar.gz`, or `.zip` for Windows), so
 `releases/latest/download/…` links in the README always point at the newest release. The README
 in each archive links to the other repository files on GitHub.
 Only repository admins can create `v*` tags, and published releases are immutable.
@@ -92,18 +92,18 @@ which also serve as plain checklists:
 ## How it works
 
 ```text
-cmd/covers ──▶ cli ──▶ app ──▶ config ──▶ providers/{spotify,tidal} ──▶ albums.Select ──▶ output
+cmd/kansi ──▶ cli ──▶ app ──▶ config ──▶ providers/{spotify,tidal} ──▶ albums.Select ──▶ output
                 │       │     (env,        (over httpclient,             (filter, dedupe,  (text or
                 │       │      config.toml) with retries)                 classify, sort)   JSON)
                 │       └──▶ clipboard (--copy) / progress (spinner & retry notices)
-                └──▶ setup (interactive `covers setup` writing config.toml with 0600 permissions)
+                └──▶ setup (interactive `kansi setup` writing config.toml with 0600 permissions)
 ```
 
 | Package                   | Responsibility                                                                               |
 | ------------------------- | -------------------------------------------------------------------------------------------- |
-| `cmd/covers`              | Thin binary entrypoint: signal-aware `context.Context` and `os.Exit` with `cli.Execute`.      |
+| `cmd/kansi`              | Thin binary entrypoint: signal-aware `context.Context` and `os.Exit` with `cli.Execute`.      |
 | `internal/cli`            | Flag parsing (`pflag`), `setup` subcommand routing, usage validation (exit code 2), help/version text, broken-pipe check. |
-| `internal/setup`          | Interactive `covers setup` prompts (with masked TTY secret input) writing `config.toml` atomically with `0600` permissions. |
+| `internal/setup`          | Interactive `kansi setup` prompts (with masked TTY secret input) writing `config.toml` atomically with `0600` permissions. |
 | `internal/app`            | `Run`: orchestrates one invocation from config to output or clipboard. `Config` injects everything that differs between production and tests. |
 | `internal/link`           | Artist and TIDAL album link parsing and validation.                                          |
 | `internal/catalog`        | Service-neutral domain types (`Service`, `Artist`, `Release`, `Image`, `Formats`, `Include`). |
@@ -126,7 +126,7 @@ Provider notes (request flow, page sizes, rate limits, quirks) live in the packa
 - **HTTP, provider, and end-to-end app tests** use in-memory `http.RoundTripper` handlers backed
   by `net/http/httptest` and recorded responses in `testdata/fixtures/`. They verify request
   paths, query parameters, headers, and retry behavior without touching the network.
-- **`cmd/covers/main_test.go`** builds and runs the real `covers` binary to verify CLI flags,
+- **`cmd/kansi/main_test.go`** builds and runs the real `kansi` binary to verify CLI flags,
   exit codes, and error messages.
 - **`internal/progress/progress_test.go`** uses Go's `testing/synctest` for deterministic,
   instant spinner tests with zero real sleeps.

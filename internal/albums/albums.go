@@ -25,7 +25,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/zunh-dev/album-covers/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/catalog"
 )
 
 // Category is the output group of an album.

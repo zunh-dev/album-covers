@@ -9,9 +9,9 @@ import (
 	"io"
 	"strings"
 
-	"github.com/zunh-dev/album-covers/internal/albums"
-	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/style"
+	"github.com/zunh-dev/kansi/internal/albums"
+	"github.com/zunh-dev/kansi/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/style"
 )
 
 // Format selects the output format.

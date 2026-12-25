@@ -17,7 +17,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/zunh-dev/album-covers/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/catalog"
 )
 
 // Examples lists sample links shown in error messages.

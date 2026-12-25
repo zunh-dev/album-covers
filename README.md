@@ -1,15 +1,15 @@
 <div align="center">
 
-# album-covers
+# Kansi
 
 **Every album by an artist, with links to the album and its full-size cover art.**
 
 Paste a TIDAL or Spotify artist link and get a clean, chronological discography in your terminal.
 Paste a TIDAL album link and get just its cover.
 
-[![Latest release](https://img.shields.io/github/v/release/zunh-dev/album-covers?sort=semver)](https://github.com/zunh-dev/album-covers/releases/latest)
-[![CI](https://github.com/zunh-dev/album-covers/actions/workflows/ci.yml/badge.svg)](https://github.com/zunh-dev/album-covers/actions/workflows/ci.yml)
-[![Go](https://img.shields.io/github/go-mod/go-version/zunh-dev/album-covers?logo=go&logoColor=white)](https://go.dev)
+[![Latest release](https://img.shields.io/github/v/release/zunh-dev/kansi?sort=semver)](https://github.com/zunh-dev/kansi/releases/latest)
+[![CI](https://github.com/zunh-dev/kansi/actions/workflows/ci.yml/badge.svg)](https://github.com/zunh-dev/kansi/actions/workflows/ci.yml)
+[![Go](https://img.shields.io/github/go-mod/go-version/zunh-dev/kansi?logo=go&logoColor=white)](https://go.dev)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 <br>
 [![TIDAL](https://img.shields.io/badge/TIDAL-supported-000000?logo=tidal&logoColor=white)](#get-tidal-credentials)
@@ -18,7 +18,7 @@ Paste a TIDAL album link and get just its cover.
 
 <br>
 
-<img src="docs/demo.svg" alt="covers listing the Tedeschi Trucks Band's albums, each with a link to the album and to its cover image">
+<img src="docs/demo.svg" alt="Kansi listing the Tedeschi Trucks Band's albums, each with a link to the album and to its cover image">
 
 [Install](#install) · [Set up](#set-up-once) · [Usage](#usage) · [Output](#output) · [Troubleshooting](#troubleshooting)
 
@@ -34,7 +34,7 @@ Paste a TIDAL album link and get just its cover.
   country.
 - **A list worth reading.** Studio and live albums are listed separately, duplicate editions are
   dropped, and albums the artist only guests on are left out.
-- **One album's cover, too.** Paste a TIDAL album link and `covers` prints only the link to its
+- **One album's cover, too.** Paste a TIDAL album link and `kansi` prints only the link to its
   full-size cover.
 - **EPs, singles and compilations** on request.
 - **Made for scripts too.** `--json` prints one clean document; pipe it into `jq`, `curl`, or
@@ -46,27 +46,33 @@ Paste a TIDAL album link and get just its cover.
 
 ## Quick start
 
-1. [Install](#install) `covers`: download it, or install it with Go.
-2. Run `covers setup` to save your TIDAL or Spotify credentials (see [Set up](#set-up-once)).
-3. Run `covers https://tidal.com/artist/3974492`.
+1. [Install](#install) `kansi`: download it, or install it with Go.
+2. Run `kansi setup` to save your TIDAL or Spotify credentials (see [Set up](#set-up-once)).
+3. Run `kansi https://tidal.com/artist/3974492`.
 
 ## Install
 
+**Upgrading from album-covers?** The command is now `kansi`. Update any scripts that call
+`covers`. Kansi reads your existing `album-covers/config.toml` until you run `kansi setup`,
+which saves your settings in `kansi/config.toml` and leaves the original alone. If both files
+exist, Kansi uses only its own. Rename `COVERS_COUNTRY` to `KANSI_COUNTRY` when convenient.
+The old variable still works when the new one is unset or empty.
+
 ### Download a prebuilt binary
 
-No Go installation needed. Every [release](https://github.com/zunh-dev/album-covers/releases/latest)
+No Go installation needed. Every [release](https://github.com/zunh-dev/kansi/releases/latest)
 has ready-to-run binaries:
 
 | System                           | File                                   |
 | -------------------------------- | -------------------------------------- |
-| macOS, Apple silicon             | `album-covers-darwin-arm64.tar.gz`     |
-| macOS, Intel                     | `album-covers-darwin-amd64.tar.gz`     |
-| Linux, x86-64 (any distribution) | `album-covers-linux-amd64.tar.gz`      |
-| Linux, ARM64 (any distribution)  | `album-covers-linux-arm64.tar.gz`      |
-| Windows, x64                     | `album-covers-windows-amd64.zip`       |
-| Windows, ARM64                   | `album-covers-windows-arm64.zip`       |
+| macOS, Apple silicon             | `kansi-darwin-arm64.tar.gz`     |
+| macOS, Intel                     | `kansi-darwin-amd64.tar.gz`     |
+| Linux, x86-64 (any distribution) | `kansi-linux-amd64.tar.gz`      |
+| Linux, ARM64 (any distribution)  | `kansi-linux-arm64.tar.gz`      |
+| Windows, x64                     | `kansi-windows-amd64.zip`       |
+| Windows, ARM64                   | `kansi-windows-arm64.zip`       |
 
-On macOS and Linux, this installs or updates `covers` in `~/.local/bin`:
+On macOS and Linux, this installs or updates `kansi` in `~/.local/bin`:
 
 ```sh
 case "$(uname -sm)" in
@@ -78,20 +84,20 @@ case "$(uname -sm)" in
 esac
 if [ -n "$target" ]; then
   mkdir -p ~/.local/bin
-  curl -sSfL "https://github.com/zunh-dev/album-covers/releases/latest/download/album-covers-$target.tar.gz" |
-    tar -xzf - -C ~/.local/bin covers
+  curl -sSfL "https://github.com/zunh-dev/kansi/releases/latest/download/kansi-$target.tar.gz" |
+    tar -xzf - -C ~/.local/bin kansi
 else
-  echo "There's no prebuilt covers for $(uname -sm). Install it with Go instead (see below)." >&2
+  echo "There's no prebuilt kansi for $(uname -sm). Install it with Go instead (see below)." >&2
 fi
 ```
 
-If your shell doesn't find `covers` afterwards, add `~/.local/bin` to your `PATH`. On Windows,
-download the `.zip`, extract `covers.exe` into a folder of your choice, and add that folder to
+If your shell doesn't find `kansi` afterwards, add `~/.local/bin` to your `PATH`. On Windows,
+download the `.zip`, extract `kansi.exe` into a folder of your choice, and add that folder to
 your `PATH`.
 
 > [!TIP]
 > On macOS, a binary downloaded with a **browser** is blocked at first ("cannot be verified").
-> Allow it once with `xattr -d com.apple.quarantine covers`, or use the `curl` command above,
+> Allow it once with `xattr -d com.apple.quarantine kansi`, or use the `curl` command above,
 > which doesn't trigger the check.
 
 <details>
@@ -105,8 +111,8 @@ that proves it was built by this repository's release workflow from a version ta
 [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify album-covers-darwin-arm64.tar.gz --repo zunh-dev/album-covers \
-  --cert-identity-regex '^https://github\.com/zunh-dev/album-covers/\.github/workflows/release\.yml@refs/tags/v'
+gh attestation verify kansi-darwin-arm64.tar.gz --repo zunh-dev/kansi \
+  --cert-identity-regex '^https://github\.com/zunh-dev/kansi/\.github/workflows/release\.yml@refs/tags/v'
 ```
 
 `--cert-identity-regex` makes sure the attestation comes from the release workflow run for a
@@ -119,15 +125,15 @@ gh attestation verify album-covers-darwin-arm64.tar.gz --repo zunh-dev/album-cov
 If you have [Go](https://go.dev/dl/) 1.27 or newer:
 
 ```sh
-go install github.com/zunh-dev/album-covers/cmd/covers@latest
+go install github.com/zunh-dev/kansi/cmd/kansi@latest
 ```
 
-This builds `covers` and puts it in your Go bin directory (`go env GOPATH`/bin, or `GOBIN`).
+This builds `kansi` and puts it in your Go bin directory (`go env GOPATH`/bin, or `GOBIN`).
 Run the same command again to update.
 
 ## Set up (once)
 
-`covers` uses the services' official APIs, which need a free *developer app*. It takes a couple
+`kansi` uses the services' official APIs, which need a free *developer app*. It takes a couple
 of minutes to create one, and you only need it for the service you use.
 
 ### Get TIDAL credentials
@@ -141,12 +147,12 @@ of minutes to create one, and you only need it for the service you use.
 
 1. Sign in at [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard).
 2. Create an app. Any name and description will do. Spotify also asks for a redirect URI, which
-   `covers` doesn't use: enter `http://127.0.0.1:8888/callback`. Select **Web API**.
+   `kansi` doesn't use: enter `http://127.0.0.1:8888/callback`. Select **Web API**.
 3. In the app's settings, copy the **Client ID** and **Client Secret**.
 
 > [!NOTE]
 > Since February 2026, Spotify only answers apps whose owner has a **Spotify Premium**
-> subscription. Without it, `covers` reports `Spotify answered HTTP 403`. TIDAL has no such
+> subscription. Without it, `kansi` reports `Spotify answered HTTP 403`. TIDAL has no such
 > requirement.
 
 ### Save them
@@ -154,7 +160,7 @@ of minutes to create one, and you only need it for the service you use.
 The easiest way is the built-in interactive setup command:
 
 ```sh
-covers setup
+kansi setup
 ```
 
 It prompts for your catalog country and TIDAL/Spotify credentials (hiding secrets as you type),
@@ -163,8 +169,8 @@ preserves any values you already saved when you press Enter, and writes `config.
 
 | System          | File                                  |
 | --------------- | ------------------------------------- |
-| macOS and Linux | `~/.config/album-covers/config.toml`  |
-| Windows         | `%APPDATA%\album-covers\config.toml`  |
+| macOS and Linux | `~/.config/kansi/config.toml`  |
+| Windows         | `%APPDATA%\kansi\config.toml`  |
 
 You can also create or edit `config.toml` by hand:
 
@@ -180,50 +186,50 @@ client_id = "paste-your-client-id-here"
 client_secret = "paste-your-client-secret-here"
 ```
 
-On macOS and Linux, restrict its permissions with `chmod 600 ~/.config/album-covers/config.toml`.
+On macOS and Linux, restrict its permissions with `chmod 600 ~/.config/kansi/config.toml`.
 
 > [!TIP]
 > Environment variables (`TIDAL_CLIENT_ID`, `TIDAL_CLIENT_SECRET`, `SPOTIFY_CLIENT_ID`,
-> `SPOTIFY_CLIENT_SECRET`, `COVERS_COUNTRY`) are also supported and take priority over
+> `SPOTIFY_CLIENT_SECRET`, `KANSI_COUNTRY`) are also supported and take priority over
 > `config.toml`.
 
 ### Choose your country
 
 Each country has its own catalog, and the same album often has a different link in each one.
-`covers` uses the US catalog unless you tell it otherwise, so outside the US some album links may
-open on TIDAL with "not available in your region". Set `country` during `covers setup`, add
-`country = "FI"` to `config.toml`, or set the `COVERS_COUNTRY` environment variable.
+`kansi` uses the US catalog unless you tell it otherwise, so outside the US some album links may
+open on TIDAL with "not available in your region". Set `country` during `kansi setup`, add
+`country = "FI"` to `config.toml`, or set the `KANSI_COUNTRY` environment variable.
 
 `--country` still picks another catalog for a single run.
 
 A TIDAL catalog can also list copies of an album that don't play in that country, such as another
-region's release. `covers` leaves them out, so an album without a playable copy isn't listed.
+region's release. `kansi` leaves them out, so an album without a playable copy isn't listed.
 
 ## Usage
 
 ```sh
-covers [OPTIONS] <LINK>
-covers setup
+kansi [OPTIONS] <LINK>
+kansi setup
 ```
 
 | To…                            | Run                                                             |
 | ------------------------------ | --------------------------------------------------------------- |
-| configure credentials/country  | `covers setup`                                                  |
-| list the albums                | `covers https://tidal.com/artist/3974492`                       |
-| get one album's cover (TIDAL)  | `covers https://tidal.com/album/6674220/u`                      |
-| also list EPs and singles      | `covers --include eps,singles https://tidal.com/artist/3974492` |
-| list everything                | `covers --include all https://tidal.com/artist/3974492`         |
-| use another country's catalog  | `covers --country DE https://tidal.com/artist/3974492`          |
-| save the list to a file        | `covers https://tidal.com/artist/3974492 > albums.txt`          |
-| get JSON for a script          | `covers --json https://tidal.com/artist/3974492`                |
-| copy the JSON to the clipboard | `covers --json --copy https://tidal.com/artist/3974492`         |
+| configure credentials/country  | `kansi setup`                                                  |
+| list the albums                | `kansi https://tidal.com/artist/3974492`                       |
+| get one album's cover (TIDAL)  | `kansi https://tidal.com/album/6674220/u`                      |
+| also list EPs and singles      | `kansi --include eps,singles https://tidal.com/artist/3974492` |
+| list everything                | `kansi --include all https://tidal.com/artist/3974492`         |
+| use another country's catalog  | `kansi --country DE https://tidal.com/artist/3974492`          |
+| save the list to a file        | `kansi https://tidal.com/artist/3974492 > albums.txt`          |
+| get JSON for a script          | `kansi --json https://tidal.com/artist/3974492`                |
+| copy the JSON to the clipboard | `kansi --json --copy https://tidal.com/artist/3974492`         |
 
 ### Options
 
 | Option                  | What it does                                                                                                                                                 |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `-i, --include <TYPES>` | Also list `eps`, `singles`, `compilations` (Spotify only), or `all`. Separate several with commas. Artist links only.                                        |
-| `-c, --country <CODE>`  | Use another country's catalog, as a two-letter code like `FI` or `DE`. Default: `config.toml` / `COVERS_COUNTRY` (see [Choose your country](#choose-your-country)), or else `US`. |
+| `-c, --country <CODE>`  | Use another country's catalog, as a two-letter code like `FI` or `DE`. Default: `config.toml` / `KANSI_COUNTRY` (see [Choose your country](#choose-your-country)), or else `US`. |
 | `-f, --format <FORMAT>` | `text` (default) or `json`.                                                                                                                               |
 | `--json`                | Print JSON instead of text (same as `--format json`).                                                                                                     |
 | `--copy`                | Copy the output to the clipboard instead of printing it, and say what was copied (see [Recipes](#recipes)).                                               |
@@ -256,7 +262,7 @@ https://tidal.com/album/6674220             https://listen.tidal.com/album/66742
 of printing it, and says what it copied:
 
 ```console
-$ covers --json --copy https://tidal.com/artist/3974492
+$ kansi --json --copy https://tidal.com/artist/3974492
 Copied 11 studio albums and 3 live albums by Tedeschi Trucks Band to the clipboard.
 ```
 
@@ -266,15 +272,15 @@ yourself. Only the list goes through the pipe; progress and messages stay in the
 
 | System          | Run                                                                          |
 | --------------- | ---------------------------------------------------------------------------- |
-| macOS           | `covers --json https://tidal.com/artist/3974492 \| pbcopy`                   |
-| Windows         | `covers --json https://tidal.com/artist/3974492 \| clip`                     |
-| Linux (Wayland) | `covers --json https://tidal.com/artist/3974492 \| wl-copy`                  |
-| Linux (X11)     | `covers --json https://tidal.com/artist/3974492 \| xclip -selection clipboard` |
+| macOS           | `kansi --json https://tidal.com/artist/3974492 \| pbcopy`                   |
+| Windows         | `kansi --json https://tidal.com/artist/3974492 \| clip`                     |
+| Linux (Wayland) | `kansi --json https://tidal.com/artist/3974492 \| wl-copy`                  |
+| Linux (X11)     | `kansi --json https://tidal.com/artist/3974492 \| xclip -selection clipboard` |
 
 **Download every cover** as `YEAR - Title.jpg`, with [jq](https://jqlang.org) and curl:
 
 ```sh
-covers --json https://tidal.com/artist/3974492 |
+kansi --json https://tidal.com/artist/3974492 |
   jq -r '.albums[] | [.cover.url, "\(.release_date[:4]) - \(.title | gsub("/"; "-")).jpg"] | @tsv' |
   while IFS=$'\t' read -r url file; do curl -sSfL "$url" -o "$file"; done
 ```
@@ -282,31 +288,31 @@ covers --json https://tidal.com/artist/3974492 |
 **Download one album's cover** (TIDAL):
 
 ```sh
-curl -sSfL "$(covers https://tidal.com/album/6674220/u)" -o cover.jpg
+curl -sSfL "$(kansi https://tidal.com/album/6674220/u)" -o cover.jpg
 ```
 
 **Just the cover links:**
 
 ```sh
-covers --json https://tidal.com/artist/3974492 | jq -r '.albums[].cover.url'
+kansi --json https://tidal.com/artist/3974492 | jq -r '.albums[].cover.url'
 ```
 
 **Only the hi-res albums** (TIDAL):
 
 ```sh
-covers --json https://tidal.com/artist/3974492 | jq -r '.albums[] | select(.badges | index("hires")) | .title'
+kansi --json https://tidal.com/artist/3974492 | jq -r '.albums[] | select(.badges | index("hires")) | .title'
 ```
 
 **Only the live albums:**
 
 ```sh
-covers --json https://tidal.com/artist/3974492 | jq -r '.albums[] | select(.category == "live_album") | .title'
+kansi --json https://tidal.com/artist/3974492 | jq -r '.albums[] | select(.category == "live_album") | .title'
 ```
 
 ## Output
 
 In text mode, a one-line summary goes to stderr and the albums to stdout, so
-`covers … > albums.txt` saves just the list. For an album link, the only output is the cover link.
+`kansi … > albums.txt` saves just the list. For an album link, the only output is the cover link.
 Albums are grouped (studio albums, live albums, EPs, singles, compilations) and sorted by release
 date.
 
@@ -385,7 +391,7 @@ For an album link, `album` holds one album in the same form, instead of `artist`
 
 <br>
 
-`covers` didn't find the client ID or secret. The message names the file it looked for; see
+`kansi` didn't find the client ID or secret. The message names the file it looked for; see
 [Set up](#set-up-once).
 
 </details>
@@ -414,7 +420,7 @@ The Spotify app's owner needs Spotify Premium (see the note in [Set up](#get-spo
 <br>
 
 TIDAL limits how fast apps may ask. This happens with artists who have hundreds of releases, or
-when you run `covers` several times in a row. It waits and carries on by itself.
+when you run `kansi` several times in a row. It waits and carries on by itself.
 
 </details>
 
@@ -424,8 +430,8 @@ when you run `covers` several times in a row. It waits and carries on by itself.
 <br>
 
 The link came from another country's catalog: by default, the US one. Set `country` via
-`covers setup` or `config.toml` (see [Choose your country](#choose-your-country)), or run
-`covers` again with `--country` and your country code. For an album link, look the album up
+`kansi setup` or `config.toml` (see [Choose your country](#choose-your-country)), or run
+`kansi` again with `--country` and your country code. For an album link, look the album up
 through the artist's link instead: the album may have a different link in your country.
 
 </details>
@@ -435,7 +441,7 @@ through the artist's link instead: the album may have a different link in your c
 
 <br>
 
-Catalogs differ by country; make sure `covers` uses yours (see
+Catalogs differ by country; make sure `kansi` uses yours (see
 [Choose your country](#choose-your-country)). Also, when the same album
 is listed several times on the same day (say, "Night Drive" and "Night Drive (Deluxe)"), only the
 first one is kept.
@@ -457,7 +463,7 @@ Live albums are recognized by their titles: words like *Live*, *Unplugged*, *In 
 
 <br>
 
-Spotify labels EPs as singles, so `covers` treats a "single" with four or more tracks as an EP, as
+Spotify labels EPs as singles, so `kansi` treats a "single" with four or more tracks as an EP, as
 Spotify's own guidelines do.
 
 </details>
@@ -479,7 +485,7 @@ such as over SSH, there's no clipboard to copy to: leave out `--copy` and save t
 
 <br>
 
-A firewall such as Little Snitch may be waiting for you to allow `covers` to connect. Allow
+A firewall such as Little Snitch may be waiting for you to allow `kansi` to connect. Allow
 `auth.tidal.com` and `openapi.tidal.com` (TIDAL), or `accounts.spotify.com` and `api.spotify.com`
 (Spotify).
 
@@ -502,5 +508,5 @@ any additional terms or conditions.
 
 ---
 
-<sub>album-covers is not affiliated with, endorsed or sponsored by TIDAL or Spotify. It uses their
+<sub>Kansi is not affiliated with, endorsed or sponsored by TIDAL or Spotify. It uses their
 public developer APIs and only links to cover art, which belongs to its respective rights holders.</sub>

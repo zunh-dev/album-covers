@@ -1,4 +1,4 @@
-// Package cli parses command-line flags and executes a covers invocation.
+// Package cli parses command-line flags and executes a kansi invocation.
 package cli
 
 import (
@@ -10,15 +10,15 @@ import (
 
 	"github.com/spf13/pflag"
 
-	"github.com/zunh-dev/album-covers/internal/app"
-	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/config"
-	"github.com/zunh-dev/album-covers/internal/link"
-	"github.com/zunh-dev/album-covers/internal/output"
-	"github.com/zunh-dev/album-covers/internal/progress"
-	"github.com/zunh-dev/album-covers/internal/setup"
-	"github.com/zunh-dev/album-covers/internal/style"
-	"github.com/zunh-dev/album-covers/internal/version"
+	"github.com/zunh-dev/kansi/internal/app"
+	"github.com/zunh-dev/kansi/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/config"
+	"github.com/zunh-dev/kansi/internal/link"
+	"github.com/zunh-dev/kansi/internal/output"
+	"github.com/zunh-dev/kansi/internal/progress"
+	"github.com/zunh-dev/kansi/internal/setup"
+	"github.com/zunh-dev/kansi/internal/style"
+	"github.com/zunh-dev/kansi/internal/version"
 )
 
 const (
@@ -31,8 +31,8 @@ const (
 const helpText = `List an artist's albums with links to the albums and their cover art,
 or print the cover link of one TIDAL album.
 
-Usage: covers [OPTIONS] <LINK>
-       covers setup
+Usage: kansi [OPTIONS] <LINK>
+       kansi setup
 
 Commands:
   setup   Interactively configure TIDAL/Spotify credentials and catalog country
@@ -44,7 +44,7 @@ Options:
   -i, --include <TYPES>  Also list other release types (comma-separated; for artist links)
                          [possible values: eps, singles, compilations, all]
   -c, --country <CODE>   Catalog country, a two-letter code like FI or DE; availability and
-                         album links differ by country [default: config.toml / COVERS_COUNTRY, or else US]
+                         album links differ by country [default: config.toml / KANSI_COUNTRY, or else US]
   -f, --format <FORMAT>  Output format [default: text] [possible values: text, json]
       --json             Same as --format json
       --copy             Copy the output to the clipboard instead of printing it, and say what was copied
@@ -54,23 +54,23 @@ Options:
   -V, --version          Print version
 
 Examples:
-  covers setup
-  covers https://tidal.com/artist/3974492
-  covers --include eps,singles https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb
-  covers --json https://tidal.com/artist/3974492 | jq -r '.albums[].cover.url'
-  covers --json --copy https://tidal.com/artist/3974492    (copies instead of printing)
-  covers https://tidal.com/album/6674220/u    (prints just the album's cover link)
+  kansi setup
+  kansi https://tidal.com/artist/3974492
+  kansi --include eps,singles https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb
+  kansi --json https://tidal.com/artist/3974492 | jq -r '.albums[].cover.url'
+  kansi --json --copy https://tidal.com/artist/3974492    (copies instead of printing)
+  kansi https://tidal.com/album/6674220/u    (prints just the album's cover link)
 
 Credentials and settings:
-  Run ` + "`covers setup`" + ` to create ~/.config/album-covers/config.toml (with 0600
+  Run ` + "`kansi setup`" + ` to create ~/.config/kansi/config.toml (with 0600
   permissions). Environment variables (TIDAL_CLIENT_ID, TIDAL_CLIENT_SECRET,
-  SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, COVERS_COUNTRY) override config.toml.
+  SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, KANSI_COUNTRY) override config.toml.
 `
 
 const setupHelpText = `Interactively configure catalog country and TIDAL/Spotify credentials,
-and save them to ~/.config/album-covers/config.toml (permissions 0600).
+and save them to ~/.config/kansi/config.toml (permissions 0600).
 
-Usage: covers setup [OPTIONS]
+Usage: kansi setup [OPTIONS]
 
 Options:
       --color <WHEN>  When to use colors [default: auto] [possible values: auto, always, never]
@@ -106,7 +106,7 @@ func Parse(args []string) (Parsed, error) {
 		return parseSetup(args[1:])
 	}
 
-	fs := pflag.NewFlagSet("covers", pflag.ContinueOnError)
+	fs := pflag.NewFlagSet("kansi", pflag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 
 	var (
@@ -151,12 +151,12 @@ func Parse(args []string) (Parsed, error) {
 	pos := fs.Args()
 	if len(pos) == 0 {
 		return Parsed{}, &UsageError{
-			Message: "the following required arguments were not provided:\n  <LINK>\n\nUsage: covers [OPTIONS] <LINK>\n\nFor more information, try '--help'.",
+			Message: "the following required arguments were not provided:\n  <LINK>\n\nUsage: kansi [OPTIONS] <LINK>\n\nFor more information, try '--help'.",
 		}
 	}
 	if len(pos) > 1 {
 		return Parsed{}, &UsageError{
-			Message: fmt.Sprintf("unexpected argument %q found\n\nUsage: covers [OPTIONS] <LINK>\n\nFor more information, try '--help'.", pos[1]),
+			Message: fmt.Sprintf("unexpected argument %q found\n\nUsage: kansi [OPTIONS] <LINK>\n\nFor more information, try '--help'.", pos[1]),
 		}
 	}
 
@@ -187,7 +187,7 @@ func Parse(args []string) (Parsed, error) {
 }
 
 func parseSetup(args []string) (Parsed, error) {
-	fs := pflag.NewFlagSet("covers setup", pflag.ContinueOnError)
+	fs := pflag.NewFlagSet("kansi setup", pflag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 
 	var (
@@ -205,7 +205,7 @@ func parseSetup(args []string) (Parsed, error) {
 	}
 	if pos := fs.Args(); len(pos) > 0 {
 		return Parsed{}, &UsageError{
-			Message: fmt.Sprintf("unexpected argument %q found\n\nUsage: covers setup [OPTIONS]\n\nFor more information, try 'covers setup --help'.", pos[0]),
+			Message: fmt.Sprintf("unexpected argument %q found\n\nUsage: kansi setup [OPTIONS]\n\nFor more information, try 'kansi setup --help'.", pos[0]),
 		}
 	}
 	return Parsed{
@@ -220,7 +220,7 @@ func WriteHelp(w io.Writer) error {
 	return err
 }
 
-// WriteSetupHelp writes the help message for `covers setup` to w.
+// WriteSetupHelp writes the help message for `kansi setup` to w.
 func WriteSetupHelp(w io.Writer) error {
 	_, err := io.WriteString(w, setupHelpText)
 	return err
@@ -248,7 +248,7 @@ func Execute(ctx context.Context, argv []string, in io.Reader, out, errOut io.Wr
 		return exitOK
 	}
 	if parsed.ShowVersion {
-		if _, verErr := fmt.Fprintf(out, "covers %s\n", version.String()); verErr != nil && !isBrokenPipe(verErr) {
+		if _, verErr := fmt.Fprintf(out, "kansi %s\n", version.String()); verErr != nil && !isBrokenPipe(verErr) {
 			return exitFailure
 		}
 		return exitOK
@@ -285,7 +285,7 @@ func Execute(ctx context.Context, argv []string, in io.Reader, out, errOut io.Wr
 	if err == nil {
 		return exitOK
 	}
-	// `covers ... | head` closes the pipe early; that's not an error worth reporting.
+	// `kansi ... | head` closes the pipe early; that's not an error worth reporting.
 	if isBrokenPipe(err) {
 		return exitOK
 	}

@@ -1,12 +1,12 @@
-// Package config loads and saves covers configuration and service credentials.
+// Package config loads and saves Kansi configuration and service credentials.
 //
 // Each setting is taken from the first of these places that has a non-empty value:
 //
 //  1. the process environment (TIDAL_CLIENT_ID, TIDAL_CLIENT_SECRET,
-//     SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, COVERS_COUNTRY),
+//     SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, KANSI_COUNTRY),
 //  2. config.toml in the user's config directory
-//     (~/.config/album-covers/config.toml on macOS and Linux, honoring
-//     XDG_CONFIG_HOME; %APPDATA%\album-covers\config.toml on Windows).
+//     (~/.config/kansi/config.toml on macOS and Linux, honoring
+//     XDG_CONFIG_HOME; %APPDATA%\kansi\config.toml on Windows).
 package config
 
 import (
@@ -23,16 +23,17 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/zunh-dev/album-covers/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/catalog"
 )
 
 const (
 	// DirName is the directory inside the user's config directory.
-	DirName = "album-covers"
+	DirName = "kansi"
 	// FileName is the per-user configuration filename.
 	FileName = "config.toml"
 
-	countryVariable = "COVERS_COUNTRY"
+	countryVariable       = "KANSI_COUNTRY"
+	legacyCountryVariable = "COVERS_COUNTRY"
 )
 
 var knownVariables = [...]string{
@@ -41,6 +42,7 @@ var knownVariables = [...]string{
 	"TIDAL_CLIENT_ID",
 	"TIDAL_CLIENT_SECRET",
 	countryVariable,
+	legacyCountryVariable,
 }
 
 // Credentials holds OAuth client credentials for one service.
@@ -117,7 +119,7 @@ func (e *MissingError) Error() string {
 	section := string(e.Service)
 	return fmt.Sprintf(
 		"missing %s credentials: %s\n\n"+
-			"Run `covers setup` to configure them, or create an app at\n"+
+			"Run `kansi setup` to configure them, or create an app at\n"+
 			"%s and put them in\n  %s\n"+
 			"(or in environment variables). For example:\n\n  "+
 			"[%s]\n  client_id = \"your-client-id\"\n  client_secret = \"your-client-secret\"",
@@ -132,7 +134,7 @@ func (e *MissingError) Error() string {
 // InvalidCountryError reports an invalid catalog country value.
 type InvalidCountryError struct {
 	Value      string
-	Source     string // Environment variable name ("COVERS_COUNTRY") or config file path.
+	Source     string // Environment variable name or config file path.
 	FromConfig bool
 }
 
@@ -140,15 +142,15 @@ func (e *InvalidCountryError) Error() string {
 	if e.FromConfig {
 		return fmt.Sprintf(
 			"country in %s must be a two-letter country code like FI or US, not %q\n"+
-				"Edit that file or run `covers setup`.",
+				"Edit that file or run `kansi setup`.",
 			configFileDisplay(e.Source),
 			e.Value,
 		)
 	}
 	return fmt.Sprintf(
 		"%s must be a two-letter country code like FI or US, not %q\n"+
-			"Change it in environment variables, or run `covers setup`.",
-		countryVariable,
+			"Change it in environment variables, or run `kansi setup`.",
+		e.Source,
 		e.Value,
 	)
 }
@@ -212,7 +214,7 @@ func SaveFile(path string, cfg File) error {
 	normalized := normalizeFile(cfg)
 
 	var buf bytes.Buffer
-	buf.WriteString("# Configuration for covers (https://github.com/zunh-dev/album-covers)\n")
+	buf.WriteString("# Configuration for Kansi (https://github.com/zunh-dev/kansi)\n")
 	if normalized.Country != "" || normalized.Tidal != nil || normalized.Spotify != nil {
 		buf.WriteByte('\n')
 		if err := toml.NewEncoder(&buf).Encode(normalized); err != nil {
@@ -306,12 +308,27 @@ func New() *Sources {
 func Standard() (*Sources, error) {
 	s := New().WithVars(environmentVariables())
 	if path := UserConfigFile(); path != "" {
-		if _, err := s.WithFile(path); err != nil {
+		if _, err := s.WithFile(ReadPath(path)); err != nil {
 			return nil, err
 		}
-		s.ConfigFile = path
 	}
 	return s, nil
+}
+
+// ReadPath falls back to the pre-Kansi config only when the new file is absent.
+// Setup always writes to the new path, leaving the original untouched.
+func ReadPath(path string) string {
+	dir := filepath.Dir(path)
+	if filepath.Base(dir) != DirName || filepath.Base(path) != FileName {
+		return path
+	}
+	if _, err := os.Lstat(path); errors.Is(err, fs.ErrNotExist) {
+		legacy := filepath.Join(filepath.Dir(dir), "album-covers", FileName)
+		if _, legacyErr := os.Lstat(legacy); !errors.Is(legacyErr, fs.ErrNotExist) {
+			return legacy
+		}
+	}
+	return path
 }
 
 // Clone returns a shallow copy of Sources whose layer list can be extended
@@ -380,8 +397,8 @@ func fileToVars(cfg File) map[string]string {
 func (s *Sources) Credentials(service catalog.Service) (Credentials, error) {
 	idName := service.EnvPrefix() + "_CLIENT_ID"
 	secretName := service.EnvPrefix() + "_CLIENT_SECRET"
-	id, _ := s.get(idName)
-	secret, _ := s.get(secretName)
+	id, _, _ := s.get(idName)
+	secret, _, _ := s.get(secretName)
 	if id != "" && secret != "" {
 		return Credentials{ClientID: id, ClientSecret: secret}, nil
 	}
@@ -401,7 +418,7 @@ func (s *Sources) Credentials(service catalog.Service) (Credentials, error) {
 
 // Country returns the upper-cased catalog country, or "" if unset.
 func (s *Sources) Country() (string, error) {
-	raw, fromFile := s.get(countryVariable)
+	raw, source, fromFile := s.get(countryVariable, legacyCountryVariable)
 	if raw == "" {
 		return "", nil
 	}
@@ -409,31 +426,36 @@ func (s *Sources) Country() (string, error) {
 	if !ok {
 		return "", &InvalidCountryError{
 			Value:      raw,
-			Source:     fromFile,
-			FromConfig: fromFile != "",
+			Source:     source,
+			FromConfig: fromFile,
 		}
 	}
 	return code, nil
 }
 
-func (s *Sources) get(name string) (value, configPath string) {
+func (s *Sources) get(names ...string) (value, source string, fromFile bool) {
 	if s == nil {
-		return "", ""
+		return "", "", false
 	}
 	for _, l := range s.layers {
-		if val := l.vars[name]; val != "" {
-			return val, l.configPath
+		for _, name := range names {
+			if val := l.vars[name]; val != "" {
+				if l.configPath != "" {
+					return val, l.configPath, true
+				}
+				return val, name, false
+			}
 		}
 	}
-	return "", ""
+	return "", "", false
 }
 
 // UserConfigFile returns the per-user config.toml path, or "" if no config
 // directory can be determined.
 //
-// On macOS and Linux it uses $XDG_CONFIG_HOME/album-covers/config.toml when
-// XDG_CONFIG_HOME is an absolute path, otherwise ~/.config/album-covers/config.toml.
-// On Windows it uses %APPDATA%\album-covers\config.toml.
+// On macOS and Linux it uses $XDG_CONFIG_HOME/kansi/config.toml when
+// XDG_CONFIG_HOME is an absolute path, otherwise ~/.config/kansi/config.toml.
+// On Windows it uses %APPDATA%\kansi\config.toml.
 func UserConfigFile() string {
 	return userConfigFile(runtime.GOOS, os.Getenv, os.UserHomeDir)
 }

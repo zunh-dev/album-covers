@@ -8,18 +8,18 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/zunh-dev/album-covers/internal/albums"
-	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/clipboard"
-	"github.com/zunh-dev/album-covers/internal/config"
-	"github.com/zunh-dev/album-covers/internal/httpclient"
-	"github.com/zunh-dev/album-covers/internal/link"
-	"github.com/zunh-dev/album-covers/internal/output"
-	"github.com/zunh-dev/album-covers/internal/progress"
-	"github.com/zunh-dev/album-covers/internal/providers"
-	"github.com/zunh-dev/album-covers/internal/providers/spotify"
-	"github.com/zunh-dev/album-covers/internal/providers/tidal"
-	"github.com/zunh-dev/album-covers/internal/style"
+	"github.com/zunh-dev/kansi/internal/albums"
+	"github.com/zunh-dev/kansi/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/clipboard"
+	"github.com/zunh-dev/kansi/internal/config"
+	"github.com/zunh-dev/kansi/internal/httpclient"
+	"github.com/zunh-dev/kansi/internal/link"
+	"github.com/zunh-dev/kansi/internal/output"
+	"github.com/zunh-dev/kansi/internal/progress"
+	"github.com/zunh-dev/kansi/internal/providers"
+	"github.com/zunh-dev/kansi/internal/providers/spotify"
+	"github.com/zunh-dev/kansi/internal/providers/tidal"
+	"github.com/zunh-dev/kansi/internal/style"
 )
 
 // NoCoverArtError reports that an album exists on the service but has no still cover image.
@@ -36,7 +36,7 @@ func (e *NoCoverArtError) Error() string {
 type Options struct {
 	Link    link.Link
 	Include catalog.Include
-	Country string // Empty means COVERS_COUNTRY, or else catalog.DefaultCountry.
+	Country string // Empty means KANSI_COUNTRY, or else catalog.DefaultCountry.
 	Format  output.Format
 	Copy    bool
 	Quiet   bool
