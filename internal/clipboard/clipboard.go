@@ -1,6 +1,6 @@
 // Package clipboard implements --copy by delegating to the platform's own
 // clipboard utility (pbcopy, clip, or wl-copy/xclip/xsel), so the copied text
-// outlives the covers process on X11 and Wayland.
+// outlives the kansi process on X11 and Wayland.
 package clipboard
 
 import (

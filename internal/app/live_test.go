@@ -1,7 +1,7 @@
 //go:build live
 
 // Checks against the real TIDAL and Spotify APIs. They need credentials
-// (environment variables or ~/.config/album-covers/config.toml) and network
+// (environment variables or ~/.config/kansi/config.toml) and network
 // access, so they only run when explicitly requested:
 //
 //	go test -tags=live -v ./internal/app -run TestLive
@@ -13,12 +13,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zunh-dev/album-covers/internal/app"
-	"github.com/zunh-dev/album-covers/internal/cli"
-	"github.com/zunh-dev/album-covers/internal/style"
+	"github.com/zunh-dev/kansi/internal/app"
+	"github.com/zunh-dev/kansi/internal/cli"
+	"github.com/zunh-dev/kansi/internal/style"
 )
 
-func runLiveCovers(t *testing.T, target string) string {
+func runLiveKansi(t *testing.T, target string) string {
 	t.Helper()
 	parsed, err := cli.Parse([]string{"--quiet", "--include", "all", "--country", "US", target})
 	if err != nil {
@@ -43,7 +43,7 @@ func runLiveCovers(t *testing.T, target string) string {
 
 func TestLiveTidal(t *testing.T) {
 	// Tedeschi Trucks Band
-	out := runLiveCovers(t, "https://tidal.com/artist/3974492/u")
+	out := runLiveKansi(t, "https://tidal.com/artist/3974492/u")
 	if !strings.Contains(out, "Revelator") {
 		t.Errorf("expected Revelator in output:\n%s", out)
 	}
@@ -57,7 +57,7 @@ func TestLiveTidal(t *testing.T) {
 
 func TestLiveTidalAlbum(t *testing.T) {
 	// Handel: L'Allegro, il Penseroso ed il Moderato (harmonia mundi)
-	out := runLiveCovers(t, "https://tidal.com/album/300489840/u")
+	out := runLiveKansi(t, "https://tidal.com/album/300489840/u")
 	lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
 	if len(lines) != 1 ||
 		!strings.HasPrefix(out, "https://resources.tidal.com/images/") ||
@@ -68,7 +68,7 @@ func TestLiveTidalAlbum(t *testing.T) {
 
 func TestLiveSpotify(t *testing.T) {
 	// Radiohead (requires a Spotify app owned by a Spotify Premium account).
-	out := runLiveCovers(t, "https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb")
+	out := runLiveKansi(t, "https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb")
 	if !strings.Contains(out, "OK Computer") {
 		t.Errorf("expected OK Computer in output:\n%s", out)
 	}

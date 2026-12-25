@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Version is set at build time via -ldflags "-X github.com/zunh-dev/album-covers/internal/version.Version=...".
+// Version is set at build time via -ldflags "-X github.com/zunh-dev/kansi/internal/version.Version=...".
 var Version string
 
 // String returns the version without a leading "v", falling back to Go build

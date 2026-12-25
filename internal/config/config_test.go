@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/zunh-dev/album-covers/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/catalog"
 )
 
 func TestEarlierSourcesWinAndEmptyCountsAsMissing(t *testing.T) {
@@ -50,16 +50,16 @@ func TestMissingCredentialsExplainSetupAndConfigFile(t *testing.T) {
 	t.Parallel()
 
 	sources := New().WithVars(map[string]string{"SPOTIFY_CLIENT_ID": "id"})
-	sources.ConfigFile = "/home/me/.config/album-covers/config.toml"
+	sources.ConfigFile = "/home/me/.config/kansi/config.toml"
 
 	_, err := sources.Credentials(catalog.ServiceSpotify)
 	if err == nil {
 		t.Fatal("expected error")
 	}
 	want := "missing Spotify credentials: SPOTIFY_CLIENT_SECRET\n\n" +
-		"Run `covers setup` to configure them, or create an app at\n" +
+		"Run `kansi setup` to configure them, or create an app at\n" +
 		"https://developer.spotify.com/dashboard and put them in\n  " +
-		"/home/me/.config/album-covers/config.toml\n" +
+		"/home/me/.config/kansi/config.toml\n" +
 		"(or in environment variables). For example:\n\n  " +
 		"[spotify]\n  client_id = \"your-client-id\"\n  client_secret = \"your-client-secret\""
 	if err.Error() != want {
@@ -84,7 +84,7 @@ func TestCountryOptionalUpperCasedAndErrorSources(t *testing.T) {
 	if err := os.WriteFile(path, []byte("country = \"SE\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	sources, err := New().WithVars(map[string]string{"COVERS_COUNTRY": "fi"}).WithFile(path)
+	sources, err := New().WithVars(map[string]string{"KANSI_COUNTRY": "fi"}).WithFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,10 +92,10 @@ func TestCountryOptionalUpperCasedAndErrorSources(t *testing.T) {
 		t.Fatalf("Country = (%q, %v), want FI", got, countryErr)
 	}
 
-	// Bad env var points at COVERS_COUNTRY.
-	_, err = New().WithVars(map[string]string{"COVERS_COUNTRY": "Finland"}).Country()
-	wantEnv := "COVERS_COUNTRY must be a two-letter country code like FI or US, not \"Finland\"\n" +
-		"Change it in environment variables, or run `covers setup`."
+	// Bad env var points at KANSI_COUNTRY.
+	_, err = New().WithVars(map[string]string{"KANSI_COUNTRY": "Finland"}).Country()
+	wantEnv := "KANSI_COUNTRY must be a two-letter country code like FI or US, not \"Finland\"\n" +
+		"Change it in environment variables, or run `kansi setup`."
 	if err == nil || err.Error() != wantEnv {
 		t.Fatalf("env error:\n%v\n\nwant:\n%s", err, wantEnv)
 	}
@@ -111,7 +111,7 @@ func TestCountryOptionalUpperCasedAndErrorSources(t *testing.T) {
 	}
 	_, err = badSources.Country()
 	wantFile := fmt.Sprintf(
-		"country in %s must be a two-letter country code like FI or US, not \"Finland\"\nEdit that file or run `covers setup`.",
+		"country in %s must be a two-letter country code like FI or US, not \"Finland\"\nEdit that file or run `kansi setup`.",
 		badPath,
 	)
 	if err == nil || err.Error() != wantFile {
@@ -243,7 +243,7 @@ func TestUserConfigFilePaths(t *testing.T) {
 	home := func() (string, error) { return base, nil }
 
 	gotDarwin := userConfigFile("darwin", func(string) string { return "" }, home)
-	wantDarwin := filepath.Join(base, ".config", "album-covers", "config.toml")
+	wantDarwin := filepath.Join(base, ".config", "kansi", "config.toml")
 	if gotDarwin != wantDarwin {
 		t.Errorf("darwin default = %q, want %q", gotDarwin, wantDarwin)
 	}
@@ -255,7 +255,7 @@ func TestUserConfigFilePaths(t *testing.T) {
 		}
 		return ""
 	}, home)
-	wantXDG := filepath.Join(xdg, "album-covers", "config.toml")
+	wantXDG := filepath.Join(xdg, "kansi", "config.toml")
 	if gotXDG != wantXDG {
 		t.Errorf("linux XDG = %q, want %q", gotXDG, wantXDG)
 	}
@@ -267,8 +267,27 @@ func TestUserConfigFilePaths(t *testing.T) {
 		}
 		return ""
 	}, home)
-	wantWin := filepath.Join(appData, "album-covers", "config.toml")
+	wantWin := filepath.Join(appData, "kansi", "config.toml")
 	if gotWin != wantWin {
 		t.Errorf("windows = %q, want %q", gotWin, wantWin)
+	}
+}
+
+func TestLegacyCountryVariable(t *testing.T) {
+	t.Parallel()
+
+	const old = "COVERS_COUNTRY"
+	for _, tc := range []struct{ current, legacy, want string }{
+		{"", "fi", "FI"},
+		{"de", "fi", "DE"},
+	} {
+		s := New().WithVars(map[string]string{"KANSI_COUNTRY": tc.current, old: tc.legacy})
+		if got, err := s.Country(); err != nil || got != tc.want {
+			t.Errorf("Country() = (%q, %v), want %q", got, err, tc.want)
+		}
+	}
+	_, err := New().WithVars(map[string]string{old: "Finland"}).Country()
+	if err == nil || !strings.HasPrefix(err.Error(), old+" ") {
+		t.Errorf("expected error naming legacy variable, got %v", err)
 	}
 }

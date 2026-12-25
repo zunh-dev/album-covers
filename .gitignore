@@ -1,6 +1,6 @@
 # Build and test output
-/covers
-/covers.exe
+/kansi
+/kansi.exe
 /dist/
 coverage.out
 

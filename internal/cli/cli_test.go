@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/link"
-	"github.com/zunh-dev/album-covers/internal/output"
-	"github.com/zunh-dev/album-covers/internal/style"
+	"github.com/zunh-dev/kansi/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/link"
+	"github.com/zunh-dev/kansi/internal/output"
+	"github.com/zunh-dev/kansi/internal/style"
 )
 
 func TestBareLinkUsesDefaults(t *testing.T) {

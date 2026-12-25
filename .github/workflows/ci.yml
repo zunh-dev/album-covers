@@ -38,11 +38,11 @@ jobs:
         id: cache-lint
         uses: actions/cache@v6
         with:
-          path: ~/.cache/covers-ci-bin/golangci-lint
+          path: ~/.cache/kansi-ci-bin/golangci-lint
           key: golangci-lint-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ env.GOLANGCI_LINT_VERSION }}
       - name: Install golangci-lint
         run: |
-          bin="$HOME/.cache/covers-ci-bin"
+          bin="$HOME/.cache/kansi-ci-bin"
           mkdir -p "$bin"
           echo "$bin" >> "$GITHUB_PATH"
           if [ ! -x "$bin/golangci-lint" ]; then
@@ -59,7 +59,7 @@ jobs:
         run: |
           golangci-lint run
           golangci-lint run --build-tags=live
-          GOOS=windows GOARCH=amd64 golangci-lint run ./internal/cli ./cmd/covers
+          GOOS=windows GOARCH=amd64 golangci-lint run ./internal/cli ./cmd/kansi
 
   test:
     name: Test (${{ matrix.label }})
@@ -92,9 +92,9 @@ jobs:
         run: |
           ext=""
           if [ "${{ matrix.label }}" = windows ]; then ext=".exe"; fi
-          go build -trimpath -o "covers$ext" ./cmd/covers
-          "./covers$ext" --version
-          "./covers$ext" --help > /dev/null
+          go build -trimpath -o "kansi$ext" ./cmd/kansi
+          "./kansi$ext" --version
+          "./kansi$ext" --help > /dev/null
 
   security:
     name: Security & licenses
@@ -115,12 +115,12 @@ jobs:
         uses: actions/cache@v6
         with:
           path: |
-            ~/.cache/covers-ci-bin/govulncheck
-            ~/.cache/covers-ci-bin/go-licenses
+            ~/.cache/kansi-ci-bin/govulncheck
+            ~/.cache/kansi-ci-bin/go-licenses
           key: sec-tools-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ env.GOVULNCHECK_VERSION }}-${{ env.GO_LICENSES_VERSION }}
       - name: Install security tools
         run: |
-          bin="$HOME/.cache/covers-ci-bin"
+          bin="$HOME/.cache/kansi-ci-bin"
           mkdir -p "$bin"
           echo "$bin" >> "$GITHUB_PATH"
           if [ ! -x "$bin/govulncheck" ]; then
@@ -132,4 +132,4 @@ jobs:
       - name: Scan vulnerabilities (govulncheck)
         run: govulncheck ./...
       - name: Check dependency licenses (go-licenses)
-        run: go-licenses check ./cmd/covers --disallowed_types=forbidden,restricted,reciprocal,unknown
+        run: go-licenses check ./cmd/kansi --disallowed_types=forbidden,restricted,reciprocal,unknown

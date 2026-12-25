@@ -1,4 +1,4 @@
-// Command covers prints album and cover art links for a Spotify or TIDAL artist,
+// Command kansi prints album and cover art links for a Spotify or TIDAL artist,
 // or the full-size cover link of one TIDAL album.
 package main
 
@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/zunh-dev/album-covers/internal/cli"
+	"github.com/zunh-dev/kansi/internal/cli"
 )
 
 func main() {

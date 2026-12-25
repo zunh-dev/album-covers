@@ -15,14 +15,14 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/zunh-dev/album-covers/internal/app"
-	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/cli"
-	"github.com/zunh-dev/album-covers/internal/clipboard"
-	"github.com/zunh-dev/album-covers/internal/config"
-	"github.com/zunh-dev/album-covers/internal/httpclient"
-	"github.com/zunh-dev/album-covers/internal/providers"
-	"github.com/zunh-dev/album-covers/internal/style"
+	"github.com/zunh-dev/kansi/internal/app"
+	"github.com/zunh-dev/kansi/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/cli"
+	"github.com/zunh-dev/kansi/internal/clipboard"
+	"github.com/zunh-dev/kansi/internal/config"
+	"github.com/zunh-dev/kansi/internal/httpclient"
+	"github.com/zunh-dev/kansi/internal/providers"
+	"github.com/zunh-dev/kansi/internal/style"
 )
 
 const (
@@ -121,7 +121,7 @@ func testConfig(handler http.Handler) app.Config {
 	}
 }
 
-func runCovers(t *testing.T, cfg app.Config, argv ...string) (runOutput, error) {
+func runKansi(t *testing.T, cfg app.Config, argv ...string) (runOutput, error) {
 	t.Helper()
 	parsed, err := cli.Parse(argv)
 	if err != nil {
@@ -206,7 +206,7 @@ func mockTidalAlbum(t *testing.T, country, body string) http.Handler {
 func TestTextOutputSplitsSummaryAndAlbums(t *testing.T) {
 	t.Parallel()
 
-	out, err := runCovers(t, testConfig(mockSpotify(t, "album")), spotifyLink)
+	out, err := runKansi(t, testConfig(mockSpotify(t, "album")), spotifyLink)
 	if err != nil {
 		t.Fatalf("run: %v", err)
 	}
@@ -238,7 +238,7 @@ func TestTextOutputSplitsSummaryAndAlbums(t *testing.T) {
 func TestIncludeAllAddsExtrasWithoutOtherArtists(t *testing.T) {
 	t.Parallel()
 
-	out, err := runCovers(t, testConfig(mockSpotify(t, "album,single,compilation")), "--quiet", "--include", "all", spotifyLink)
+	out, err := runKansi(t, testConfig(mockSpotify(t, "album,single,compilation")), "--quiet", "--include", "all", spotifyLink)
 	if err != nil {
 		t.Fatalf("run: %v", err)
 	}
@@ -259,7 +259,7 @@ func TestIncludeAllAddsExtrasWithoutOtherArtists(t *testing.T) {
 func TestJSONOutputIsOneDocumentOnStdout(t *testing.T) {
 	t.Parallel()
 
-	out, err := runCovers(t, testConfig(mockSpotify(t, "album")), "--json", spotifyLink)
+	out, err := runKansi(t, testConfig(mockSpotify(t, "album")), "--json", spotifyLink)
 	if err != nil {
 		t.Fatalf("run: %v", err)
 	}
@@ -307,7 +307,7 @@ func TestTidalEndToEndWithRateLimitedPage(t *testing.T) {
 		}
 	})
 
-	out, err := runCovers(t, testConfig(handler), tidalLink)
+	out, err := runKansi(t, testConfig(handler), tidalLink)
 	if err != nil {
 		t.Fatalf("run: %v", err)
 	}
@@ -341,7 +341,7 @@ func TestRejectedCredentialsQuoteServiceExplanation(t *testing.T) {
 		writeBody(t, w, `{"error":"invalid_client","error_description":"Invalid client secret"}`)
 	})
 
-	_, err := runCovers(t, testConfig(handler), spotifyLink)
+	_, err := runKansi(t, testConfig(handler), spotifyLink)
 	want := "Spotify did not accept the client credentials: Invalid client secret\n" +
 		"Check SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET."
 	if err == nil || err.Error() != want {
@@ -349,14 +349,14 @@ func TestRejectedCredentialsQuoteServiceExplanation(t *testing.T) {
 	}
 }
 
-func TestCoversCountryAndOverride(t *testing.T) {
+func TestKansiCountryAndOverride(t *testing.T) {
 	t.Parallel()
 
 	album := loadFixture(t, "tidal/album.json")
 
 	cfg := testConfig(mockTidalAlbum(t, "FI", album))
-	cfg.Credentials = cfg.Credentials.Clone().WithVars(map[string]string{"COVERS_COUNTRY": "fi"})
-	out, err := runCovers(t, cfg, "--json", tidalAlbumLink)
+	cfg.Credentials = cfg.Credentials.Clone().WithVars(map[string]string{"KANSI_COUNTRY": "fi"})
+	out, err := runKansi(t, cfg, "--json", tidalAlbumLink)
 	if err != nil {
 		t.Fatalf("run FI: %v", err)
 	}
@@ -368,24 +368,24 @@ func TestCoversCountryAndOverride(t *testing.T) {
 		t.Fatalf("country = %v, want FI", doc["country"])
 	}
 
-	// --country wins over COVERS_COUNTRY.
+	// --country wins over KANSI_COUNTRY.
 	cfg2 := testConfig(mockTidalAlbum(t, "SE", album))
-	cfg2.Credentials = cfg2.Credentials.Clone().WithVars(map[string]string{"COVERS_COUNTRY": "FI"})
-	if _, runErr := runCovers(t, cfg2, "--country", "se", tidalAlbumLink); runErr != nil {
+	cfg2.Credentials = cfg2.Credentials.Clone().WithVars(map[string]string{"KANSI_COUNTRY": "FI"})
+	if _, runErr := runKansi(t, cfg2, "--country", "se", tidalAlbumLink); runErr != nil {
 		t.Fatalf("run SE override: %v", runErr)
 	}
 
-	// Bad COVERS_COUNTRY stops before any HTTP call.
+	// Bad KANSI_COUNTRY stops before any HTTP call.
 	var requests atomic.Int32
 	cfg3 := testConfig(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		requests.Add(1)
 	}))
-	cfg3.Credentials = cfg3.Credentials.Clone().WithVars(map[string]string{"COVERS_COUNTRY": "Finland"})
-	_, err = runCovers(t, cfg3, tidalAlbumLink)
+	cfg3.Credentials = cfg3.Credentials.Clone().WithVars(map[string]string{"KANSI_COUNTRY": "Finland"})
+	_, err = runKansi(t, cfg3, tidalAlbumLink)
 	if requests.Load() != 0 {
 		t.Fatalf("expected 0 HTTP requests, got %d", requests.Load())
 	}
-	if err == nil || !strings.HasPrefix(err.Error(), "COVERS_COUNTRY must be a two-letter country code like FI or US, not \"Finland\"\n") {
+	if err == nil || !strings.HasPrefix(err.Error(), "KANSI_COUNTRY must be a two-letter country code like FI or US, not \"Finland\"\n") {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
@@ -394,7 +394,7 @@ func TestAlbumLinkTextJSONAndMissingCover(t *testing.T) {
 	t.Parallel()
 
 	album := loadFixture(t, "tidal/album.json")
-	out, err := runCovers(t, testConfig(mockTidalAlbum(t, "US", album)), tidalAlbumLink)
+	out, err := runKansi(t, testConfig(mockTidalAlbum(t, "US", album)), tidalAlbumLink)
 	if err != nil {
 		t.Fatalf("run album text: %v", err)
 	}
@@ -402,7 +402,7 @@ func TestAlbumLinkTextJSONAndMissingCover(t *testing.T) {
 		t.Fatalf("unexpected output: stdout=%q stderr=%q", out.stdout, out.stderr)
 	}
 
-	outJSON, err := runCovers(t, testConfig(mockTidalAlbum(t, "US", album)), "--json", tidalAlbumLink)
+	outJSON, err := runKansi(t, testConfig(mockTidalAlbum(t, "US", album)), "--json", tidalAlbumLink)
 	if err != nil {
 		t.Fatalf("run album json: %v", err)
 	}
@@ -430,7 +430,7 @@ func TestAlbumLinkTextJSONAndMissingCover(t *testing.T) {
 			}
 		}]
 	}`
-	_, err = runCovers(t, testConfig(mockTidalAlbum(t, "US", videoOnly)), tidalAlbumLink)
+	_, err = runKansi(t, testConfig(mockTidalAlbum(t, "US", videoOnly)), tidalAlbumLink)
 	if err == nil || err.Error() != "TIDAL has no cover art for the album with ID 1003" {
 		t.Fatalf("err = %v", err)
 	}
@@ -440,14 +440,14 @@ func TestCopyModes(t *testing.T) {
 	t.Parallel()
 
 	// --json --copy
-	out, err := runCovers(t, testConfig(mockSpotify(t, "album")), "--json", "--copy", spotifyLink)
+	out, err := runKansi(t, testConfig(mockSpotify(t, "album")), "--json", "--copy", spotifyLink)
 	if err != nil {
 		t.Fatalf("copy json: %v", err)
 	}
 	if out.stdout != "" || out.stderr != "Copied 2 studio albums and 1 live album by The Test Pilots to the clipboard.\n" {
 		t.Fatalf("unexpected streams: stdout=%q stderr=%q", out.stdout, out.stderr)
 	}
-	printed, err := runCovers(t, testConfig(mockSpotify(t, "album")), "--json", spotifyLink)
+	printed, err := runKansi(t, testConfig(mockSpotify(t, "album")), "--json", spotifyLink)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -477,7 +477,7 @@ func TestCopyModes(t *testing.T) {
 	}
 
 	// --json --copy --quiet
-	outQuiet, err := runCovers(t, testConfig(mockSpotify(t, "album")), "--json", "--copy", "--quiet", spotifyLink)
+	outQuiet, err := runKansi(t, testConfig(mockSpotify(t, "album")), "--json", "--copy", "--quiet", spotifyLink)
 	if err != nil || outQuiet.stdout != "" || outQuiet.stderr != "" || !strings.Contains(outQuiet.clipboardText, `"The Test Pilots"`) {
 		t.Fatalf("quiet copy: err=%v out=%+v", err, outQuiet)
 	}
@@ -492,7 +492,7 @@ func TestCopyModes(t *testing.T) {
 		}
 		writeBody(t, w, emptyArtist)
 	})
-	outEmpty, err := runCovers(t, testConfig(emptyHandler), "--json", "--copy", tidalLink)
+	outEmpty, err := runKansi(t, testConfig(emptyHandler), "--json", "--copy", tidalLink)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -502,12 +502,12 @@ func TestCopyModes(t *testing.T) {
 
 	// Album --copy text & json
 	album := loadFixture(t, "tidal/album.json")
-	outAlbText, err := runCovers(t, testConfig(mockTidalAlbum(t, "US", album)), "--copy", tidalAlbumLink)
+	outAlbText, err := runKansi(t, testConfig(mockTidalAlbum(t, "US", album)), "--copy", tidalAlbumLink)
 	if err != nil || outAlbText.stderr != "Copied the cover link of “Live at the Roundhouse” to the clipboard.\n" ||
 		outAlbText.clipboardText != "https://resources.tidal.com/images/roundhouse/1280x1280.jpg\n" {
 		t.Fatalf("album copy text: err=%v out=%+v", err, outAlbText)
 	}
-	outAlbJSON, err := runCovers(t, testConfig(mockTidalAlbum(t, "US", album)), "--copy", "--json", tidalAlbumLink)
+	outAlbJSON, err := runKansi(t, testConfig(mockTidalAlbum(t, "US", album)), "--copy", "--json", tidalAlbumLink)
 	if err != nil || outAlbJSON.stderr != "Copied “Live at the Roundhouse” to the clipboard.\n" ||
 		!strings.Contains(outAlbJSON.clipboardText, `"album": {`) {
 		t.Fatalf("album copy json: err=%v out=%+v", err, outAlbJSON)
@@ -516,7 +516,7 @@ func TestCopyModes(t *testing.T) {
 	// Broken clipboard returns error without writing stdout/stderr
 	brokenCfg := testConfig(mockSpotify(t, "album"))
 	brokenCfg.Clipboard = &fakeClipboard{broken: true}
-	outBroken, err := runCovers(t, brokenCfg, "--json", "--copy", spotifyLink)
+	outBroken, err := runKansi(t, brokenCfg, "--json", "--copy", spotifyLink)
 	wantBroken := "couldn't copy to the clipboard: xclip failed (exit status 1)\nLeave out --copy to print the output instead."
 	if err == nil || err.Error() != wantBroken || outBroken.stdout != "" || outBroken.stderr != "" {
 		t.Fatalf("broken clipboard: err=%v out=%+v", err, outBroken)

@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/zunh-dev/album-covers/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/catalog"
 )
 
 func testImage(url string, size *uint32) catalog.Image {

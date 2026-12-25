@@ -1,8 +1,8 @@
-# Configuration for `covers`. Run `covers setup` to create this interactively,
+# Configuration for `kansi`. Run `kansi setup` to create this interactively,
 # or copy this file to:
-#   ~/.config/album-covers/config.toml     (macOS and Linux)
-#   %APPDATA%\album-covers\config.toml     (Windows)
-# and run `chmod 600 ~/.config/album-covers/config.toml` on macOS/Linux.
+#   ~/.config/kansi/config.toml     (macOS and Linux)
+#   %APPDATA%\kansi\config.toml     (Windows)
+# and run `chmod 600 ~/.config/kansi/config.toml` on macOS/Linux.
 
 # Default catalog country (two-letter ISO code, e.g. "US", "FI", "DE").
 # country = "US"

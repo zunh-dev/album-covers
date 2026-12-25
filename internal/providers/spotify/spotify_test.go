@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zunh-dev/album-covers/internal/catalog"
-	"github.com/zunh-dev/album-covers/internal/config"
-	"github.com/zunh-dev/album-covers/internal/httpclient"
-	"github.com/zunh-dev/album-covers/internal/providers"
+	"github.com/zunh-dev/kansi/internal/catalog"
+	"github.com/zunh-dev/kansi/internal/config"
+	"github.com/zunh-dev/kansi/internal/httpclient"
+	"github.com/zunh-dev/kansi/internal/providers"
 )
 
 const (
