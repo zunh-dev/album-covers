@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kansi — Discographies and cover art in your terminal</title>
+  <meta name="description" content="Turn a Spotify or TIDAL artist link into a chronological discography with full-size cover art links. A small, open-source CLI for macOS, Linux and Windows.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kansi — Discographies and cover art in your terminal">
+  <meta property="og:description" content="One artist link in. A clean list of albums and full-size cover links out. For Spotify and TIDAL.">
+  <meta property="og:image" content="https://kansi.zunh.dev/og.jpg">
+  <meta property="og:image:alt" content="Kansi with a vinyl record and a vermilion sleeve depicting a Finnish lake.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://kansi.zunh.dev/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/theme.js"></script>
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9-1h8"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap">
+    <a class="wordmark" href="#top"><img src="favicon.svg" alt="" width="42" height="36">Kansi</a>
+    <nav aria-label="Main">
+      <a href="#examples">Examples</a>
+      <a href="#install">Install</a>
+      <a href="#setup">Set up</a>
+      <a href="#usage">Usage</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="tools">
+      <a href="https://github.com/zunh-dev/kansi">GitHub <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <button class="theme" hidden aria-label="Switch theme">
+        <svg class="icon" aria-hidden="true"><use class="moon" href="#moon"/><use class="sun" href="#sun"/></svg>
+      </button>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <section class="hero" aria-labelledby="headline">
+      <div class="intro">
+        <div class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#terminal"/></svg> Open-source CLI</div>
+        <h1 id="headline">Discographies<br>&amp; cover art<span>.</span></h1>
+        <p>Turn a Spotify or TIDAL artist link into a chronological list of albums and full-size cover links, right in your terminal.</p>
+        <div class="actions">
+          <a class="button primary" href="#install"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Install Kansi</a>
+          <a class="button" href="#examples"><svg class="icon" aria-hidden="true"><use href="#terminal"/></svg>See examples</a>
+        </div>
+      </div>
+      <div class="art" aria-hidden="true">
+        <div class="record">
+          <div class="label"><b>KANSI</b><i></i><small>STEREO<br>33 ⅓</small></div>
+        </div>
+        <div class="jacket">
+          <img src="assets/lake.webp" fetchpriority="high" alt="" width="960" height="960">
+          <div class="imprint"><b>Kansi</b><span>STEREO<br>KNS–001</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="examples" aria-label="Example commands and sample output" class="console" data-switch>
+      <div class="bar">
+        <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div class="choices" aria-label="Example" role="group" hidden>
+          <button aria-pressed="true" aria-controls="discography">Discography</button>
+          <button aria-pressed="false" aria-controls="cover">Cover link</button>
+          <button aria-pressed="false" aria-controls="json">JSON</button>
+          <button aria-pressed="false" aria-controls="clipboard">Clipboard</button>
+        </div>
+        <button class="copy" data-copy hidden><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span>Copy command</span></button>
+      </div>
+      <div id="discography" class="screen">
+        <code>kansi https://tidal.com/artist/3974492</code>
+        <pre><strong>Tedeschi Trucks Band</strong> on TIDAL (US): 12 studio albums, 3 live albums
+
+<strong>Studio albums</strong> <em>(12)</em>
+
+  <time datetime="2011">2011</time>  Revelator  <b>[Hi-Res]</b>
+        <em>album</em>  <a href="https://tidal.com/album/6674220/u">https://tidal.com/album/6674220/u</a>
+        <em>cover</em>  <a href="https://resources.tidal.com/images/6100e529/5945/4123/9d00/29d02cd58a29/1280x1280.jpg">https://resources.tidal.com/images/6100e529/5945/4123/9d00/29d02cd58a29/1280x1280.jpg</a>
+  <time datetime="2012">2012</time>  Everybody's Talkin'  <b>[Hi-Res]</b>
+        <em>album</em>  <a href="https://tidal.com/album/32563587/u">https://tidal.com/album/32563587/u</a>
+        <em>cover</em>  <a href="https://resources.tidal.com/images/5fdf1a54/7bd6/436a/b28f/e49b49827ac4/1280x1280.jpg">https://resources.tidal.com/images/5fdf1a54/7bd6/436a/b28f/e49b49827ac4/1280x1280.jpg</a>
+  <em>…</em></pre>
+      </div>
+      <div id="cover" class="screen">
+        <code>kansi https://tidal.com/album/6674220/u</code>
+        <pre><a href="https://resources.tidal.com/images/6100e529/5945/4123/9d00/29d02cd58a29/1280x1280.jpg">https://resources.tidal.com/images/6100e529/5945/4123/9d00/29d02cd58a29/1280x1280.jpg</a></pre>
+      </div>
+      <div id="json" class="screen">
+        <code>kansi --json https://tidal.com/album/6674220/u</code>
+        <pre>{
+  <em>"provider"</em>: <b>"tidal"</b>,
+  <em>"country"</em>: <b>"US"</b>,
+  <em>"album"</em>: {
+    <em>"title"</em>: <b>"Revelator"</b>,
+    <em>"release_date"</em>: <b>"2011-06-07"</b>,
+    <em>"category"</em>: <b>"studio_album"</b>,
+    <em>"badges"</em>: [<b>"hires"</b>],
+    <em>"url"</em>: <b>"https://tidal.com/album/6674220/u"</b>,
+    <em>"cover"</em>: {
+      <em>"url"</em>: <b>"https://resources.tidal.com/images/6100e529/5945/4123/9d00/29d02cd58a29/1280x1280.jpg"</b>,
+      <em>"width"</em>: 1280,
+      <em>"height"</em>: 1280
+    }
+  }
+}</pre>
+      </div>
+      <div id="clipboard" class="screen">
+        <code>kansi --copy https://tidal.com/artist/3974492</code>
+        <pre>Copied 12 studio albums and 3 live albums by <strong>Tedeschi Trucks Band</strong> to the clipboard.</pre>
+      </div>
+    </section>
+    <p class="caption">Sample output from TIDAL. Results vary by country.</p>
+
+    <section class="chapter" id="install">
+      <h2>Install</h2>
+      <div>
+        <p class="lead">Choose your platform or install with Go.</p>
+        <div data-switch>
+          <div class="choices" aria-label="Install method" role="group" hidden>
+            <button aria-controls="golang" aria-pressed="true">Go</button>
+            <button aria-controls="mac" aria-pressed="false">macOS</button>
+            <button aria-controls="linux" aria-pressed="false">Linux</button>
+            <button aria-controls="windows" aria-pressed="false">Windows</button>
+          </div>
+          <div id="golang" class="method">
+            <h3>Go</h3>
+            <div class="snippet"><code>go install github.com/zunh-dev/kansi/cmd/kansi@main</code></div>
+            <p>Install the current source with Go 1.27 or newer. Make sure your Go bin directory is on your <code>PATH</code>.</p>
+          </div>
+          <div id="mac" class="method">
+            <h3>macOS</h3>
+            <p>On GitHub, choose <code>kansi-darwin-arm64.tar.gz</code> for Apple silicon or <code>kansi-darwin-amd64.tar.gz</code> for Intel.</p>
+            <p>Extract the archive and move <code>kansi</code> to a directory on your <code>PATH</code>, such as <code>~/.local/bin</code>. If macOS blocks the download, follow the <a href="https://github.com/zunh-dev/kansi#download-a-prebuilt-binary">macOS install notes</a>.</p>
+          </div>
+          <div id="linux" class="method">
+            <h3>Linux</h3>
+            <p>On GitHub, choose <code>kansi-linux-amd64.tar.gz</code> for x86-64 or <code>kansi-linux-arm64.tar.gz</code> for ARM64.</p>
+            <p>Extract the archive and move <code>kansi</code> to a directory on your <code>PATH</code>. For clipboard support, install <code>wl-copy</code> on Wayland or <code>xclip</code> or <code>xsel</code> on X11.</p>
+          </div>
+          <div id="windows" class="method">
+            <h3>Windows</h3>
+            <p>On GitHub, choose <code>kansi-windows-amd64.zip</code> for x64 or <code>kansi-windows-arm64.zip</code> for ARM64.</p>
+            <p>Unzip the download, move <code>kansi.exe</code> to a directory on your <code>PATH</code>, then open a new terminal.</p>
+          </div>
+          <p class="note">Releases through v0.6.0 used the name <code>album-covers</code>. If that’s still the latest release, install Kansi with Go.</p>
+        </div>
+        <a class="more" href="https://github.com/zunh-dev/kansi/releases/latest">Downloads and checksums on GitHub ↗</a>
+      </div>
+    </section>
+
+    <section class="chapter" id="setup">
+      <h2>Set up</h2>
+      <div>
+        <p class="lead">Create a developer app for the service you use.</p>
+        <details>
+          <summary>TIDAL</summary>
+          <p>Sign in to the <a href="https://developer.tidal.com/dashboard">TIDAL developer dashboard</a>, create an app and copy the Client ID and Client Secret.</p>
+        </details>
+        <details>
+          <summary>Spotify</summary>
+          <p>Open the <a href="https://developer.spotify.com/dashboard">Spotify developer dashboard</a> with a Premium account. Create an app, select Web API and enter <code>http://127.0.0.1:8888/callback</code> as the redirect URI. Kansi doesn’t use the redirect. Copy the Client ID and Client Secret from the app settings.</p>
+        </details>
+        <p>Run setup in your terminal. Enter your two-letter country code and credentials. Press Enter to skip the other service.</p>
+        <div class="snippet"><code>kansi setup</code></div>
+        <p class="note">Kansi saves your settings in <code>~/.config/kansi/config.toml</code> on macOS and Linux, or <code>%APPDATA%\kansi\config.toml</code> on Windows. You can also use <a href="https://github.com/zunh-dev/kansi#save-them">environment variables</a>.</p>
+      </div>
+    </section>
+    <section class="chapter" id="usage">
+      <h2>Usage</h2>
+      <div>
+        <p class="lead">Paste an artist link from Spotify or TIDAL.</p>
+        <div class="snippet"><code>kansi https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb</code></div>
+        <p>Kansi groups studio and live albums separately, sorts each group by date and drops duplicate editions and guest appearances.</p>
+        <h3>Include EPs and singles</h3>
+        <div class="snippet"><code>kansi --include eps,singles https://tidal.com/artist/3974492</code></div>
+        <h3>Copy one cover link from TIDAL</h3>
+        <div class="snippet"><code>kansi --copy https://tidal.com/album/6674220/u</code></div>
+        <h3>Save a discography as JSON</h3>
+        <div class="snippet"><code>kansi --json https://tidal.com/artist/3974492 &gt; albums.json</code></div>
+        <details>
+          <summary>All command-line options</summary>
+          <dl>
+            <dt>-i, --include</dt><dd>Add <code>eps</code>, <code>singles</code>, <code>compilations</code> (Spotify only) or <code>all</code>. Separate types with commas.</dd>
+            <dt>-c, --country</dt><dd>Override the catalog country for this run, e.g. <code>FI</code> or <code>DE</code>. Defaults to US if unset.</dd>
+            <dt>-f, --format</dt><dd>Choose <code>text</code> (default) or <code>json</code>.</dd>
+            <dt>--json</dt><dd>Shorthand for <code>--format json</code>.</dd>
+            <dt>--copy</dt><dd>Send the output to the clipboard.</dd>
+            <dt>-q, --quiet</dt><dd>Hide progress and the summary.</dd>
+            <dt>--color</dt><dd>Choose <code>auto</code>, <code>always</code> or <code>never</code>.</dd>
+            <dt>-h, --help</dt><dd>Show help and examples.</dd>
+            <dt>-V, --version</dt><dd>Print the installed version.</dd>
+          </dl>
+        </details>
+      </div>
+    </section>
+    <section class="chapter" id="faq">
+      <h2>FAQ</h2>
+      <div>
+        <details>
+          <summary>How large is the artwork?</summary>
+          <p>Kansi links to the largest still image the service provides, up to 1280 × 1280 on TIDAL and 640 × 640 on Spotify. You get a URL you can open or copy. No files are downloaded automatically.</p>
+        </details>
+        <details>
+          <summary>Can I paste a single album?</summary>
+          <p>Yes, with a TIDAL album link. Kansi prints just the cover URL. For Spotify, start with the artist link and find the album in the list.</p>
+        </details>
+        <details>
+          <summary>Why is an album missing?</summary>
+          <p>Availability varies by country. Try <code>--country FI</code> with your own country code or use <code>--include all</code> to include other release types. Kansi filters out guest appearances and TIDAL editions that won’t play in your country.</p>
+        </details>
+        <details>
+          <summary>What do the audio badges mean?</summary>
+          <p>TIDAL reports Lossless, Hi-Res and Dolby Atmos editions. Kansi prefers Hi-Res, then Lossless, then Atmos-only editions when matching duplicates. Spotify doesn’t supply audio badges.</p>
+        </details>
+        <details>
+          <summary>I used album-covers. Do I need to set up again?</summary>
+          <p>Use <code>kansi</code> in place of <code>covers</code>. Kansi reads the old config until you run <code>kansi setup</code> to save a new one. <code>KANSI_COUNTRY</code> takes priority over <code>COVERS_COUNTRY</code>.</p>
+        </details>
+        <a class="more" href="https://github.com/zunh-dev/kansi#troubleshooting">Troubleshooting ↗</a>
+      </div>
+    </section>
+    <section class="chapter" id="about">
+      <h2>Why Kansi?</h2>
+      <div>
+        <p class="lead"><i>Kansi</i> means “cover” in Finnish.</p>
+        <p>I use Kansi almost every day while working on <a href="https://tonaris.app/">Tonaris</a>, my music collection app. When I’m adding an artist’s back catalogue, I want all the album links and artwork in one place. A single terminal command gives me the list.</p>
+        <p>I wrote Kansi in Go. It ships as a single binary for macOS, Linux and Windows.</p>
+        <a class="more" href="https://github.com/zunh-dev/kansi">Explore the source on GitHub ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="wordmark" href="#top"><img src="favicon.svg" width="42" height="36" alt="">Kansi</a>
+    <span>Built by <a href="https://github.com/zunh-dr">Denis Rodionov</a></span>
+    <a href="https://github.com/zunh-dev/kansi#license">MIT / Apache-2.0</a>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+  <span class="sr" id="status" role="status"></span>
+</body>
+</html>

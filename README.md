@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="site/favicon.svg" alt="" width="68">
+
 # Kansi
 
 **Every album by an artist, with links to the album and its full-size cover art.**
@@ -60,11 +62,12 @@ The old variable still works when the new one is unset or empty.
 
 ### Download a prebuilt binary
 
-No Go installation needed. Every [release](https://github.com/zunh-dev/kansi/releases/latest)
-has ready-to-run binaries:
+The [release page](https://github.com/zunh-dev/kansi/releases/latest) lists ready-to-run binaries.
+Releases through v0.6.0 used the name `album-covers`. If that’s still the latest release,
+[install from source with Go](#install-with-go) to get the renamed command.
 
-| System                           | File                                   |
-| -------------------------------- | -------------------------------------- |
+| System                           | File                            |
+| -------------------------------- | ------------------------------- |
 | macOS, Apple silicon             | `kansi-darwin-arm64.tar.gz`     |
 | macOS, Intel                     | `kansi-darwin-amd64.tar.gz`     |
 | Linux, x86-64 (any distribution) | `kansi-linux-amd64.tar.gz`      |
@@ -122,14 +125,15 @@ gh attestation verify kansi-darwin-arm64.tar.gz --repo zunh-dev/kansi \
 
 ### Install with Go
 
-If you have [Go](https://go.dev/dl/) 1.27 or newer:
+With [Go](https://go.dev/dl/) 1.27 or newer, install the current source from `main`:
 
 ```sh
-go install github.com/zunh-dev/kansi/cmd/kansi@latest
+go install github.com/zunh-dev/kansi/cmd/kansi@main
 ```
 
 This builds `kansi` and puts it in your Go bin directory (`go env GOPATH`/bin, or `GOBIN`).
-Run the same command again to update.
+Run the same command again to update. Once the first Kansi release is available,
+replace `@main` with `@latest`.
 
 ## Set up (once)
 
