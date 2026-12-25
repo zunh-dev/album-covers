@@ -43,13 +43,14 @@ desktop and mobile widths. With JavaScript off, all commands and install methods
 Geist and Geist Mono are bundled with their OFL licenses. The original lake illustration
 is a generated asset. The vinyl record is CSS.
 
-`wrangler.jsonc` serves only `site/` through Cloudflare Workers Static Assets. To connect
-the `kansi` Worker to `zunh-dev/kansi` in Workers Builds, use the repository root (`/`),
-leave the build command empty and enable builds for non-production branches.
+Cloudflare Workers Builds watches `zunh-dev/kansi`. Every push to `main` automatically
+deploys [kansi.zunh.dev](https://kansi.zunh.dev/). Pushes to other branches create
+previews. Check the Cloudflare build for the commit before reviewing its preview.
 
-- Deploy `main` to [kansi.zunh.dev](https://kansi.zunh.dev/) with `npx -y wrangler@4 deploy`.
-- Use `npx -y wrangler@4 preview` for other branches. Keep the empty `previews` block in
-  `wrangler.jsonc` so Wrangler can create branch previews without extra bindings.
+The `kansi` Worker runs from the repository root with an empty build command. Cloudflare
+runs `npx -y wrangler@4 deploy` for production and `npx -y wrangler@4 preview` for branches.
+`wrangler.jsonc` publishes only `site/` and includes the empty `previews` block required
+for branch previews.
 
 Before switching the install instructions from `@main` to `@latest`, verify the latest
 release has all six Kansi archives and `go install github.com/zunh-dev/kansi/cmd/kansi@latest`
